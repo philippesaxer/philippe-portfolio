@@ -109,12 +109,20 @@ window.addEventListener('scenevisibilitychange', scheduleRotation);
 window.addEventListener('resize', () => { updateCarousel(); scheduleRotation(); });
 reducedMotion.addEventListener('change', event => { automatic = !event.matches; scheduleRotation(); });
 syncCarouselControls();
-const skills = [
-  ['JAVA', 'Java und Anwendungen', 'Java'], ['JS', 'JavaScript und 3D', 'JavaScript'],
-  ['PHP', 'PHP und Spiellogik', 'PHP'], ['PY', 'Python und Flask', 'Python'],
-  ['3D', 'Three.js', 'Three.js'], ['CSV', 'Daten und CSV', 'CSV'],
-  ['DKR', 'Docker und Systeme', 'Docker'], ['WEB', 'Weboberflächen', 'HTML']
-];
+// The detailed page is the shared source for the reading view and 3D keyboard.
+async function loadSkills() {
+  const response = await fetch('/kenntnisse.html');
+  if (!response.ok) throw new Error('Kenntnisse konnten nicht geladen werden');
+  const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const cards = [...page.querySelectorAll('.skill-card[data-label]')]
+    .sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order));
+  if (cards.length !== 16) throw new Error('Ungültige Anzahl an Kenntnisbereichen');
+  return cards.map(card => [
+    card.dataset.label,
+    card.querySelector('h3').textContent,
+    [...card.querySelectorAll('.badges span')].map(tag => tag.textContent).join(', ')
+  ]);
+}
 const toggle = document.querySelector('#view-toggle');
 const navigation = document.querySelector('#scene-navigation');
 const stationButtons = [...navigation.querySelectorAll('[data-station]')];
@@ -172,7 +180,7 @@ async function showScene({ automatic = false } = {}) {
     const interactionEvents = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
     interactionEvents.forEach(type => window.addEventListener(type, cancelAutomatic, { passive: true }));
     try {
-      const { initScene } = await import('./scene.js');
+      const [skills, { initScene }] = await Promise.all([loadSkills(), import('./scene.js')]);
       if (interrupted) { status.textContent = ''; return; }
       world = initScene({skills, projects, onSkillSelect: () => {}, onPageChange: pageChanged,
         onStationChange: stationChanged, onProgress: value => navigation.style.setProperty('--scene-progress', value.toFixed(4)), onOpenTextView: () => showReading('#start', true),
@@ -218,4 +226,13 @@ document.querySelector('.copy-email').addEventListener('click', async () => {
 });
 
 // Deep links keep their reading-view destination; the normal entry opens in 3D.
+if (location.hash.startsWith('#projekt-')) {
+  const destination = document.getElementById(location.hash.slice(1));
+  const card = destination?.closest('.project-card');
+  if (destination instanceof HTMLDetailsElement && card) {
+    destination.open = true;
+    goToProject(projectCards.indexOf(card), true);
+    requestAnimationFrame(() => destination.scrollIntoView({behavior: 'instant', block: 'start'}));
+  }
+}
 if (!location.hash) showScene({automatic: true});

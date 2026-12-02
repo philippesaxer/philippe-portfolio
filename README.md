@@ -1,6 +1,6 @@
 # Philippe Saxer – Portfolio
 
-Die 3D-Ansicht öffnet sich beim normalen Einstieg und wird separat nachgeladen. Die Leseansicht funktioniert auch ohne JavaScript; direkte Links auf Inhalte öffnen sie unmittelbar. Die semantischen Projektkarten in `index.html` sind die gemeinsame Quelle für Titel, Kategorie, Kurzbeschreibung und Technologien in beiden Ansichten. Die Projektauswahl beruht auf öffentlichen Repositories und der früheren Projektdokumentation; Illustrationen sind als solche gekennzeichnet. Projekterklärungen stehen direkt bei den Karten.
+Die 3D-Ansicht öffnet sich beim normalen Einstieg und wird separat nachgeladen. Die Leseansicht funktioniert auch ohne JavaScript; direkte Links auf Inhalte öffnen sie unmittelbar. Die semantischen Projektkarten in `index.html` sind die gemeinsame Quelle für Titel, Kategorie, Kurzbeschreibung und Technologien in beiden Ansichten. Die ausführlichen Kenntnisse in `kenntnisse.html` sind die gemeinsame Quelle für die Detailseite und die 3D-Tastatur. Die Projektauswahl beruht auf öffentlichen Repositories und der früheren Projektdokumentation; Illustrationen sind als solche gekennzeichnet. Projekterklärungen stehen direkt bei den Karten.
 
 ## Lokal starten
 

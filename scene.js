@@ -57,7 +57,7 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
         text(c,'Hallo, ich bin Philippe!',90,230,128,'#f1f0e7','700');
         let y=350;y=lines(c,'Informatik EFZ – Applikationsentwicklung',90,y,1840,84,'#f1f0e7',1.16)+20;
         y=lines(c,'Bei Migros lerne ich Software zu entwickeln. KI und Spiele interessieren mich.',90,y,1840,84,'#f1f0e7',1.16)+28;
-        text(c,`${projects.length} Projekte  /  8 Bereiche`,90,y,78,'#dfcbaa','700');
+        text(c,`${projects.length} Projekte  /  ${skills.length} Bereiche`,90,y,78,'#dfcbaa','700');
         text(c,'SCROLLEN, UM MEHR ZU ENTDECKEN',90,920,55,'#f1f0e7','700');c.fillStyle='#345a3e';c.fillRect(90,970,700,130);text(c,'LESEANSICHT  ↗',130,1055,64,'#f1f0e7','700');return;
       }
       text(c,'ÜBER MICH',130,205,31,'#dfcbaa','700');text(c,'Hallo, ich bin',130,345,96,'#f1f0e7','700');text(c,'Philippe!',130,455,110,'#dfcbaa','700');
@@ -65,7 +65,7 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
       let y=575;y=lines(c,'Lernender Informatiker EFZ Fachrichtung Applikationsentwicklung.',130,y,1150,50,'#f1f0e7',1.35)+40;
       lines(c,'Bei Migros lerne ich Software zu entwickeln. KI und Spieleentwicklung interessieren mich besonders.',130,y,1150,46,'#f1f0e7',1.35);
       c.fillStyle='#2f4937';c.fillRect(1430,220,465,680);text(c,'MEIN WEG',1480,292,30,'#dfcbaa','700');
-      text(c,String(projects.length),1480,405,76,'#f1f0e7','700');text(c,'PROJEKTE',1580,405,26,'#f1f0e7','700');text(c,'8',1480,515,76,'#f1f0e7','700');text(c,'BEREICHE',1580,515,26,'#f1f0e7','700');text(c,'EFZ',1480,625,64,'#f1f0e7','700');text(c,'AUSBILDUNG',1480,680,26,'#f1f0e7','700');
+      text(c,String(projects.length),1480,405,76,'#f1f0e7','700');text(c,'PROJEKTE',1580,405,26,'#f1f0e7','700');text(c,String(skills.length),1480,515,76,'#f1f0e7','700');text(c,'BEREICHE',1580,515,26,'#f1f0e7','700');text(c,'EFZ',1480,625,64,'#f1f0e7','700');text(c,'AUSBILDUNG',1480,680,26,'#f1f0e7','700');
       c.fillStyle='#416a4a';c.fillRect(1470,790,385,78);text(c,'LESEANSICHT  ↗',1493,840,34,'#f1f0e7','700');
       text(c,'SCROLLEN, UM DEN ARBEITSPLATZ ZU ERKUNDEN',130,1040,27,'#f1f0e7','700');
     });
@@ -77,14 +77,22 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
     rounded(monitor,2.8,1.66,.15,.07,ink,-.4,1.48,-1.52);const screen=new THREE.Mesh(new THREE.PlaneGeometry(2.63,1.48),new THREE.MeshBasicMaterial({map:monitorSurface.texture,toneMapped:false}));screen.position.set(-.4,1.49,-1.435);monitor.add(screen);const glass=new THREE.Mesh(new THREE.PlaneGeometry(2.63,1.48),new THREE.MeshPhysicalMaterial({color:0xd6eee0,transparent:true,opacity:.035,roughness:.18,metalness:.12,depthWrite:false}));glass.position.set(-.4,1.49,-1.431);monitor.add(glass);rounded(monitor,.42,.035,.04,.015,ink,-.4,2.32,-1.46);cylinder(monitor,.025,.025,.012,mat(0xa4eab7,{emissive:0x72d994,emissiveIntensity:.6}),.83,.73,-1.43);
     // Printed keycaps and the small hardware display form the skills interface.
     const keyboard=new THREE.Group();keyboard.name='keyboard';room.add(keyboard);rounded(keyboard,2.45,.14,.91,.07,ink,-.47,.29,.48);
-    const labels=skills.map(skill=>surface(256,256,c=>{c.clearRect(0,0,256,256);c.textAlign='center';text(c,skill[0],128,165,skill[0].length>3?92:110,'#142c20','700');}));
-    const keys=[];for(let row=0;row<4;row++)for(let col=0;col<8;col++){const index=col;const km=mat((row===0&&col%4===0)?0x94b5a1:0xc7c9bc,{emissive:0x9de9af,emissiveIntensity:0,roughness:.5});const x=-1.415+col*.27,z=.18+row*.195;const key=rounded(keyboard,.23,.095,.16,.018,km,x,.4,z);key.userData.skill=index;keys.push(key);const label=new THREE.Mesh(new THREE.PlaneGeometry(.205,.14),new THREE.MeshBasicMaterial({map:labels[index].texture,transparent:true,depthWrite:false}));label.rotation.x=-Math.PI/2;label.position.set(x,.451,z);keyboard.add(label);}
+    const labels=skills.map(skill=>surface(256,256,c=>{c.clearRect(0,0,256,256);c.textAlign='center';let size=110;c.font=`700 ${size}px system-ui`;while(c.measureText(skill[0]).width>235&&size>60){size-=2;c.font=`700 ${size}px system-ui`;}text(c,skill[0],128,165,size,'#142c20','700');}));
+    const keys=[];for(let row=0;row<2;row++)for(let col=0;col<8;col++){const index=row*8+col;const km=mat(0xc7c9bc,{emissive:0x9de9af,emissiveIntensity:0,roughness:.5});const x=-1.415+col*.27,z=.265+row*.41;const key=rounded(keyboard,.245,.095,.34,.025,km,x,.4,z);key.userData.skill=index;keys.push(key);const label=new THREE.Mesh(new THREE.PlaneGeometry(.225,.225),new THREE.MeshBasicMaterial({map:labels[index].texture,transparent:true,depthWrite:false}));label.rotation.x=-Math.PI/2;label.position.set(x,.451,z);keyboard.add(label);}
     const skillDisplay=surface(1400,420,(c,w,h)=>{
       c.fillStyle='#10251a';c.fillRect(0,0,w,h);text(c,'TASTE WÄHLEN',45,68,55,'#dfcbaa','700');
       text(c,skills[selected][0],45,250,110,'#f1f0e7','700');
-      text(c,skills[selected][1],390,155,65,'#f1f0e7','700');
-      const names=projects.filter(project=>project[4].includes(skills[selected][2])).map(project=>project[0]);
-      text(c,'PROJEKTE:',390,230,46,'#dfcbaa','700');const preview=names.length?`${names[0]}${names.length>1?` + ${names.length-1} weitere`:''}`:'In der Leseansicht';lines(c,preview,390,310,960,62,'#f1f0e7',1.1);
+      let titleSize=65;c.font=`700 ${titleSize}px system-ui`;
+      while(c.measureText(skills[selected][1]).width>960&&titleSize>38){titleSize-=2;c.font=`700 ${titleSize}px system-ui`;}
+      text(c,skills[selected][1],390,145,titleSize,'#f1f0e7','700');
+      let detailSize=64;
+      while(detailSize>38){
+        c.font=`400 ${detailSize}px system-ui`;let count=1,line='';
+        for(const word of skills[selected][2].split(' ')){const next=line?`${line} ${word}`:word;if(c.measureText(next).width>960&&line){count++;line=word;}else line=next;}
+        if(225+(count-1)*detailSize*1.15<=385)break;
+        detailSize-=2;
+      }
+      lines(c,skills[selected][2],390,225,960,detailSize,'#f1f0e7',1.15);
     });
     rounded(room,2.15,.065,.61,.035,ink,-.47,.24,-.29);const skillScreen=new THREE.Mesh(new THREE.PlaneGeometry(2.02,.53),new THREE.MeshBasicMaterial({map:skillDisplay.texture,toneMapped:false}));skillScreen.rotation.x=-Math.PI/2;skillScreen.position.set(-.47,.277,-.29);room.add(skillScreen);
     let skillDisplayInitialized=false;
@@ -171,7 +179,7 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
     // Camera positions look directly at each physical surface.
     const frames=[{p:[-.4,1.55,2.0],l:[-.4,1.49,-1.43]},{p:[-.47,3.05,.24],l:[-.47,.33,.18]},{p:[2.15,2.28,1.51],l:[2.15,.37,.98]},{p:[1.49,1.5,-.7],l:[1.49,1.49,-1.966]},{p:[2.17,1.5,-.7],l:[2.17,1.49,-1.966]},{p:[2.85,1.5,-.7],l:[2.85,1.49,-1.966]},{p:[-2.18,2.09,1.01],l:[-2.18,.34,.95]}];
     const progress={value:0},look=new THREE.Vector3(),position=new THREE.Vector3(),nextLook=new THREE.Vector3(),nextPosition=new THREE.Vector3();let active=0,lastStation=-1;
-    function updateCamera(){let n=THREE.MathUtils.clamp(progress.value,0,6);onProgress(n/6);if(reduced.matches)n=Math.round(n);const index=Math.floor(n),next=Math.min(6,index+1);let t=n-index;t=t*t*(3-2*t);active=Math.round(n);if(active!==lastStation){lastStation=active;onStationChange(active);}look.set(...frames[index].l).lerp(nextLook.set(...frames[next].l),t);position.set(...frames[index].p).lerp(nextPosition.set(...frames[next].p),t);if(camera.aspect<1){const base=Math.max(1,1.03/camera.aspect);const zoom=[1,1,.84,1,1,1,.44];const factor=Math.max(1,base*THREE.MathUtils.lerp(zoom[index],zoom[next],t));position.sub(look).multiplyScalar(factor).add(look);}camera.position.copy(position);camera.lookAt(look);invalidate();}
+    function updateCamera(){let n=THREE.MathUtils.clamp(progress.value,0,6);onProgress(n/6);if(reduced.matches)n=Math.round(n);const index=Math.floor(n),next=Math.min(6,index+1);let t=n-index;t=t*t*(3-2*t);active=Math.round(n);if(active!==lastStation){lastStation=active;onStationChange(active);}look.set(...frames[index].l).lerp(nextLook.set(...frames[next].l),t);position.set(...frames[index].p).lerp(nextPosition.set(...frames[next].p),t);if(camera.aspect<1){const base=Math.max(1,1.03/camera.aspect);const zoom=[1,1,.84,1,1,1,.44];const factor=Math.max(1,base*THREE.MathUtils.lerp(zoom[index],zoom[next],t));position.sub(look).multiplyScalar(factor).add(look);const horizontalShift=[0,.14,0,0,0,0,0];const shift=THREE.MathUtils.lerp(horizontalShift[index],horizontalShift[next],t);position.x+=shift;look.x+=shift;}camera.position.copy(position);camera.lookAt(look);invalidate();}
     function resize(){const ratio=pixelRatio();if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?48:38;camera.updateProjectionMatrix();monitorSurface.refresh();updateCamera();ScrollTrigger.refresh();}
     resize();
     // Animate toward the current scroll position on every device, including after large wheel steps.
