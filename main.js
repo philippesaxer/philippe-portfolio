@@ -126,6 +126,8 @@ async function loadSkills() {
 const toggle = document.querySelector('#view-toggle');
 const navigation = document.querySelector('#scene-navigation');
 const stationButtons = [...navigation.querySelectorAll('[data-station]')];
+const stationSections = stationButtons.map(button => document.getElementById(button.dataset.station));
+const sceneScrollbar = document.querySelector('#scene-scrollbar');
 const sceneAccess = document.querySelector('#scene-access');
 let currentStation = 'start';
 const status = document.querySelector('#scene-status');
@@ -135,10 +137,6 @@ toggle.hidden = false;
 
 function stationChanged(index) {
   currentStation = stationButtons[index]?.dataset.station || 'start';
-  stationButtons.forEach((button, i) => {
-    if (i === index) button.setAttribute('aria-current', 'step');
-    else button.removeAttribute('aria-current');
-  });
   document.querySelector('#scene-pages').hidden = index !== 2;
 }
 function pageChanged(page) {
@@ -155,6 +153,7 @@ function pageChanged(page) {
 }
 function showReading(target = '#start', focus = false) {
   document.body.classList.remove('immersive');
+  document.documentElement.classList.remove('immersive-scrollbar');
   copies.forEach(copy => { copy.inert = false; });
   navigation.hidden = true;
   sceneAccess.hidden = true;
@@ -183,7 +182,7 @@ async function showScene({ automatic = false } = {}) {
       const [skills, { initScene }] = await Promise.all([loadSkills(), import('./scene.js')]);
       if (interrupted) { status.textContent = ''; return; }
       world = initScene({skills, projects, onSkillSelect: () => {}, onPageChange: pageChanged,
-        onStationChange: stationChanged, onProgress: value => navigation.style.setProperty('--scene-progress', value.toFixed(4)), onOpenTextView: () => showReading('#start', true),
+        onStationChange: stationChanged, onOpenTextView: () => showReading('#start', true),
         onOpenProject: index => showReading(projects[index]?.[3] ? `#${projects[index][3]}` : '#projekte', true),
         onContextLost: () => { showReading('#start', true); status.textContent = 'Die 3D-Ansicht ist nicht mehr verfügbar. Du kannst hier weiterlesen oder die Seite neu laden.'; toggle.disabled = true; }});
       if (!world.available) throw new Error('WebGL unavailable');
@@ -199,6 +198,7 @@ async function showScene({ automatic = false } = {}) {
     }
   }
   document.body.classList.add('immersive');
+  document.documentElement.classList.add('immersive-scrollbar');
   copies.forEach(copy => { copy.inert = true; });
   navigation.hidden = false;
   sceneAccess.hidden = false;
@@ -206,8 +206,54 @@ async function showScene({ automatic = false } = {}) {
   window.dispatchEvent(new Event('scenevisibilitychange'));
   window.dispatchEvent(new Event('resize'));
   stationChanged(0);
+  updateSceneScrollbar();
   if (!automatic) stationButtons[0].focus({preventScroll:true});
 }
+function sceneScrollRange() {
+  return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+}
+function updateSceneScrollbar() {
+  if (!document.body.classList.contains('immersive')) return;
+  const range = sceneScrollRange();
+  const progress = range ? Math.max(0, Math.min(1, window.scrollY / range)) : 0;
+  sceneScrollbar.style.setProperty('--scene-progress', (progress * 100).toFixed(2) + '%');
+  sceneScrollbar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+  let reachedStation = 0;
+  stationSections.forEach((section, index) => {
+    if (section.getBoundingClientRect().top <= 1) reachedStation = index;
+  });
+  stationButtons.forEach((button, index) => {
+    if (index === reachedStation) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+  });
+}
+function scrollSceneFromPointer(event) {
+  const rect = sceneScrollbar.getBoundingClientRect();
+  const progress = Math.max(0, Math.min(1, (event.clientY - rect.top - 8) / Math.max(1, rect.height - 16)));
+  window.scrollTo({top: progress * sceneScrollRange(), behavior: 'instant'});
+}
+sceneScrollbar.addEventListener('pointerdown', event => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  sceneScrollbar.focus({preventScroll: true});
+  sceneScrollbar.setPointerCapture(event.pointerId);
+  scrollSceneFromPointer(event);
+});
+sceneScrollbar.addEventListener('pointermove', event => {
+  if (sceneScrollbar.hasPointerCapture(event.pointerId)) scrollSceneFromPointer(event);
+});
+sceneScrollbar.addEventListener('keydown', event => {
+  const range = sceneScrollRange();
+  const offsets = {ArrowUp: -window.innerHeight / 10, ArrowDown: window.innerHeight / 10,
+    PageUp: -window.innerHeight, PageDown: window.innerHeight};
+  if (event.key === 'Home') window.scrollTo({top: 0, behavior: 'instant'});
+  else if (event.key === 'End') window.scrollTo({top: range, behavior: 'instant'});
+  else if (event.key in offsets) window.scrollTo({top: window.scrollY + offsets[event.key], behavior: 'instant'});
+  else return;
+  event.preventDefault();
+});
+window.addEventListener('scroll', updateSceneScrollbar, {passive: true});
+window.addEventListener('resize', updateSceneScrollbar);
 toggle.addEventListener('click', () => showScene());
 stationButtons.forEach(button => button.addEventListener('click', () => {
   const target = document.getElementById(button.dataset.station);

@@ -6,7 +6,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
-export function initScene({skills,projects,onSkillSelect,onPageChange,onStationChange,onProgress,onOpenTextView,onOpenProject,onContextLost}) {
+export function initScene({skills,projects,onSkillSelect,onPageChange,onStationChange,onOpenTextView,onOpenProject,onContextLost}) {
   const canvas=document.querySelector('#scene');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),coarse=matchMedia('(pointer: coarse)');
   let selected=0,page=0,highlight=-1,renderDirty=true;
@@ -179,7 +179,7 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
     // Camera positions look directly at each physical surface.
     const frames=[{p:[-.4,1.55,2.0],l:[-.4,1.49,-1.43]},{p:[-.47,3.05,.24],l:[-.47,.33,.18]},{p:[2.15,2.28,1.51],l:[2.15,.37,.98]},{p:[1.49,1.5,-.7],l:[1.49,1.49,-1.966]},{p:[2.17,1.5,-.7],l:[2.17,1.49,-1.966]},{p:[2.85,1.5,-.7],l:[2.85,1.49,-1.966]},{p:[-2.18,2.09,1.01],l:[-2.18,.34,.95]}];
     const progress={value:0},look=new THREE.Vector3(),position=new THREE.Vector3(),nextLook=new THREE.Vector3(),nextPosition=new THREE.Vector3();let active=0,lastStation=-1;
-    function updateCamera(){let n=THREE.MathUtils.clamp(progress.value,0,6);onProgress(n/6);if(reduced.matches)n=Math.round(n);const index=Math.floor(n),next=Math.min(6,index+1);let t=n-index;t=t*t*(3-2*t);active=Math.round(n);if(active!==lastStation){lastStation=active;onStationChange(active);}look.set(...frames[index].l).lerp(nextLook.set(...frames[next].l),t);position.set(...frames[index].p).lerp(nextPosition.set(...frames[next].p),t);if(camera.aspect<1){const base=Math.max(1,1.03/camera.aspect);const zoom=[1,1,.84,1,1,1,.44];const factor=Math.max(1,base*THREE.MathUtils.lerp(zoom[index],zoom[next],t));position.sub(look).multiplyScalar(factor).add(look);const horizontalShift=[0,.14,0,0,0,0,0];const shift=THREE.MathUtils.lerp(horizontalShift[index],horizontalShift[next],t);position.x+=shift;look.x+=shift;}camera.position.copy(position);camera.lookAt(look);invalidate();}
+    function updateCamera(){let n=THREE.MathUtils.clamp(progress.value,0,6);if(reduced.matches)n=Math.round(n);const index=Math.floor(n),next=Math.min(6,index+1);let t=n-index;t=t*t*(3-2*t);active=Math.round(n);if(active!==lastStation){lastStation=active;onStationChange(active);}look.set(...frames[index].l).lerp(nextLook.set(...frames[next].l),t);position.set(...frames[index].p).lerp(nextPosition.set(...frames[next].p),t);if(camera.aspect<1){const base=Math.max(1,1.03/camera.aspect);const zoom=[1,1,.84,1,1,1,.44];const factor=Math.max(1,base*THREE.MathUtils.lerp(zoom[index],zoom[next],t));position.sub(look).multiplyScalar(factor).add(look);const horizontalShift=[0,.14,0,0,0,0,0];const shift=THREE.MathUtils.lerp(horizontalShift[index],horizontalShift[next],t);position.x+=shift;look.x+=shift;}camera.position.copy(position);camera.lookAt(look);invalidate();}
     function resize(){const ratio=pixelRatio();if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?48:38;camera.updateProjectionMatrix();monitorSurface.refresh();updateCamera();ScrollTrigger.refresh();}
     resize();
     // Animate toward the current scroll position on every device, including after large wheel steps.

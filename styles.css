@@ -247,12 +247,39 @@ h1 span { color: #c4d9bd; }
 .skip-link { position: fixed; z-index: 100; top: .5rem; left: .5rem; transform: translateY(-160%); padding: .75rem 1rem; background: var(--action-primary); color: var(--action-primary-ink); font-weight: 700; }
 .skip-link:focus { transform: translateY(0); }
 .external-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* The station rail stays out of the scene while keeping every stop reachable. */
-.scene-navigation { position: fixed; z-index: 20; right: .5rem; top: 50%; transform: translateY(-50%); display: grid; }
-.scene-navigation::before, .scene-navigation::after { content: ''; position: absolute; left: 50%; top: 7.142857%; width: 2px; height: 85.714286%; pointer-events: none; }
-.scene-navigation::before { transform: translateX(-50%); background: #7b9784; box-shadow: 0 0 0 2px rgba(20, 37, 27, .75); }
-.scene-navigation::after { transform: translateX(-50%) scaleY(var(--scene-progress, 0)); transform-origin: top center; background: #f1f0e7; }
-.scene-navigation button { position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: clamp(24px, calc((100dvh - 1rem) / 7), 44px); padding: 0; border: 0; background: transparent; color: #f1f0e7; }
+/* A single scroll track combines page progress with the seven 3D stations. */
+html.immersive-scrollbar { scrollbar-width: none; }
+html.immersive-scrollbar::-webkit-scrollbar { display: none; }
+.scene-navigation {
+  --station-size: min(44px, calc((100dvh - 6px) / 7));
+  --track-padding: calc(3px + var(--station-size) / 2);
+  position: fixed; z-index: 20; inset: 0 0 0 auto; width: 44px; padding: 3px 0;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.scene-scrollbar {
+  position: absolute; top: calc(var(--track-padding) - 8px); bottom: calc(var(--track-padding) - 8px);
+  left: calc(50% - 8px); width: 16px; pointer-events: none;
+}
+.scene-scrollbar:focus-visible { outline-offset: -2px; }
+.scene-scrollbar::before {
+  content: ''; position: absolute; left: 50%; top: 8px; bottom: 8px; width: 4px;
+  transform: translateX(-50%); border-radius: 4px; background: #7b9784;
+  box-shadow: 0 0 0 2px rgba(20, 37, 27, .75);
+}
+.scene-scrollbar-fill { position: absolute; inset: 8px 0; pointer-events: none; }
+.scene-scrollbar-fill::after {
+  content: ''; position: absolute; top: 0; left: 50%; width: 4px; height: var(--scene-progress, 0%);
+  transform: translateX(-50%); border-radius: 4px; background: #f1f0e7;
+}
+.scene-scrollbar-thumb-area { position: absolute; inset: 0 0 16px; pointer-events: none; }
+.scene-scrollbar-thumb {
+  position: absolute; z-index: 2; top: var(--scene-progress, 0%); left: 50%; width: 16px; height: 16px;
+  transform: translateX(-50%); border: 2px solid #14251b; border-radius: 50%;
+  background: #e3dccb; box-shadow: 0 0 0 2px rgba(20, 37, 27, .75);
+  pointer-events: auto; cursor: grab; touch-action: none;
+}
+.scene-scrollbar-thumb:active { cursor: grabbing; }
+.scene-navigation button { position: relative; z-index: 1; display: grid; place-items: center; flex: 0 0 var(--station-size); width: 44px; padding: 0; border: 0; background: transparent; color: #f1f0e7; }
 .scene-navigation button::after { content: ''; width: 9px; height: 9px; border: 2px solid #f1f0e7; border-radius: 50%; background: #1b3024; box-shadow: 0 0 0 3px rgba(20, 37, 27, .75); }
 .scene-navigation button[aria-current]::after { width: 12px; height: 12px; background: #f1f0e7; }
 .scene-navigation button span { position: absolute; right: calc(100% + .2rem); top: 50%; transform: translateY(-50%); padding: .35rem .6rem; background: #14251b; color: #f1f0e7; font-size: .875rem; white-space: nowrap; opacity: 0; pointer-events: none; }
@@ -266,6 +293,3 @@ h1 span { color: #c4d9bd; }
 .case-study div { padding: 1rem 0; color: #d5ded1; }
 .case-study h4 { margin: 0 0 .5rem; color: #f1f0e7; font-size: 1rem; }
 .case-study a { color: #fff; font-weight: 700; }
-@media (max-width: 700px) {
-  .scene-navigation { right: .15rem; }
-}
