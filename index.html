@@ -158,6 +158,67 @@
           <details class="case-study" id="projekt-the-gooners"><summary>The Gooners: Projekterklärung lesen</summary><div><h4>Ausgangslage und Umsetzung</h4><p>Das Projekt erkundet ein First-Person-Spiel im Browser. Three.js stellt die Szene dar; Steuerung, Projektile, Bots und ein HUD bilden die beschriebenen Spielelemente.</p><p><strong>Stand:</strong> Der Quellcode ist im Repository verfügbar. Persönlicher Beitrag, Zeitraum und Lernerfahrungen sind noch zu ergänzen.</p><a href="https://github.com/philippesaxer/spielprojekttbz" target="_blank" rel="noopener noreferrer">The Gooners auf GitHub <span class="external-note">(öffnet neuen Tab)</span></a></div></details>
         </article>
         <article class="project-card">
+          <div class="project-content"><p class="project-category">Cloud und Infrastruktur</p><h3>Cloud-Infrastruktur</h3><p class="project-summary">Eine AWS-Umgebung mit OpenTofu automatisiert bereitstellen, ändern und wiederherstellen. Cloud-init übernimmt die Einrichtung der Instanz.</p><div class="badges"><span>AWS</span><span>OpenTofu</span><span>Cloud-init</span><span>Infrastructure as Code</span></div></div>
+          <figure class="project-media"><div class="project-image project-image--snippet" aria-hidden="true"><pre><code><span>terraform</span> {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~&gt; 5.0"
+    }
+  }
+}
+
+<span>provider</span> "aws" {
+  region = "us-east-1"
+}</code></pre></div><figcaption>Auszug aus der OpenTofu-Konfiguration</figcaption></figure>
+          <details class="case-study" id="projekt-cloud-infrastruktur"><summary>Cloud-Infrastruktur: Projekterklärung lesen</summary><div><h4>Ausgangslage und Umsetzung</h4><p>Im Cloud-Lab werden eine EC2-Instanz und ihre Netzwerkregeln mit OpenTofu beschrieben. Die Dokumentation zeigt Bereitstellung, Änderungen, Wiederherstellung und die Erkennung von Abweichungen; cloud-init richtet die Instanz ein.</p><a href="https://github.com/philippesaxer/M346_Saxer/tree/main/KN03" target="_blank" rel="noopener noreferrer">Cloud-Infrastruktur auf GitHub <span class="external-note">(öffnet neuen Tab)</span></a></div></details>
+        </article>
+        <article class="project-card">
+          <div class="project-content"><p class="project-category">Container und Monitoring</p><h3>Docker und Monitoring</h3><p class="project-summary">Eine containerisierte Monitoring-Umgebung sammelt Kennzahlen und visualisiert sie in Dashboards. Docker Compose verbindet die einzelnen Dienste.</p><div class="badges"><span>Docker Compose</span><span>Prometheus</span><span>Grafana</span><span>cAdvisor</span></div></div>
+          <figure class="project-media"><div class="project-image project-image--snippet" aria-hidden="true"><pre><code><span>services:</span>
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    ...
+  prometheus:
+    image: prom/prometheus:latest
+    ...
+  grafana:
+    image: grafana/grafana:latest
+    ...</code></pre></div><figcaption>Gekürzter Auszug aus der Compose-Konfiguration</figcaption></figure>
+          <details class="case-study" id="projekt-docker-monitoring"><summary>Docker und Monitoring: Projekterklärung lesen</summary><div><h4>Ausgangslage und Umsetzung</h4><p>Docker Compose startet cAdvisor, Prometheus und Grafana als zusammengehörige Dienste. cAdvisor liefert Container-Metriken, Prometheus sammelt sie und Grafana stellt sie in Dashboards dar.</p><a href="https://github.com/philippesaxer/virtualisierung_phisax_2026/tree/main/docker-monitoring-II" target="_blank" rel="noopener noreferrer">Docker und Monitoring auf GitHub <span class="external-note">(öffnet neuen Tab)</span></a></div></details>
+        </article>
+        <article class="project-card">
+          <div class="project-content"><p class="project-category">Container und Orchestrierung</p><h3>Minikube und Kubernetes</h3><p class="project-summary">Eine Beispiel-Webanwendung und MongoDB mit Kubernetes-Deployments und Services für eine lokale Minikube-Umgebung konfigurieren.</p><div class="badges"><span>Kubernetes</span><span>Minikube</span><span>MongoDB</span><span>YAML</span></div></div>
+          <figure class="project-media"><div class="project-image project-image--snippet" aria-hidden="true"><pre><code>apiVersion: apps/v1
+<span>kind:</span> Deployment
+metadata:
+  name: webapp-deployment
+  labels:
+    app: webapp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: webapp</code></pre></div><figcaption>Auszug aus der Kubernetes-Konfiguration</figcaption></figure>
+          <details class="case-study" id="projekt-minikube"><summary>Minikube und Kubernetes: Projekterklärung lesen</summary><div><h4>Ausgangslage und Umsetzung</h4><p>Das Repository enthält Kubernetes-Konfigurationen für eine Beispiel-Webanwendung und MongoDB. Deployments beschreiben die Container; Services verbinden beziehungsweise veröffentlichen die Anwendungen. Eine ConfigMap ergänzt die Konfiguration.</p><a href="https://github.com/philippesaxer/dev_minikube" target="_blank" rel="noopener noreferrer">Minikube auf GitHub <span class="external-note">(öffnet neuen Tab)</span></a></div></details>
+        </article>
+        <article class="project-card">
+          <div class="project-content"><p class="project-category">Container und Netzwerke</p><h3>Virtualisierung mit Docker</h3><p class="project-summary">Container-Netzwerke für Frontend und Backend einrichten und einen Python-Webserver als Docker-Image bereitstellen.</p><div class="badges"><span>Docker</span><span>Docker Compose</span><span>Netzwerke</span><span>Python</span></div></div>
+          <figure class="project-media"><div class="project-image project-image--snippet" aria-hidden="true"><pre><code><span>services:</span>
+  backend:
+    build: ./backend
+    networks:
+      - internal-net
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"</code></pre></div><figcaption>Auszug aus der Netzwerk-Konfiguration</figcaption></figure>
+          <details class="case-study" id="projekt-virtualisierung"><summary>Virtualisierung mit Docker: Projekterklärung lesen</summary><div><h4>Ausgangslage und Umsetzung</h4><p>Eine Compose-Konfiguration verbindet Frontend und Backend über getrennte Docker-Netzwerke. Ein weiterer Teil des Repositories enthält einen einfachen Python-Webserver mit Dockerfile.</p><a href="https://github.com/philippesaxer/virtualisierung_phisax_2026/tree/main/docker-network" target="_blank" rel="noopener noreferrer">Docker-Netzwerk auf GitHub <span class="external-note">(öffnet neuen Tab)</span></a> · <a href="https://github.com/philippesaxer/virtualisierung_phisax_2026/tree/main/python-webserver" target="_blank" rel="noopener noreferrer">Python-Webserver auf GitHub <span class="external-note">(öffnet neuen Tab)</span></a></div></details>
+        </article>
+        <article class="project-card">
           <div class="project-content"><p class="project-category">Programmierung und Spiel</p><h3>Wer wird Millionär?</h3><p class="project-summary">Ein Quiz für die Kommandozeile mit Fragen, Antworten und 50:50-Joker. Die Spiellogik verarbeitet Eingaben und wertet Antworten in PHP aus.</p><div class="badges"><span>PHP</span><span>CLI</span><span>Docker</span></div></div>
           <figure class="project-media"><div class="project-image project-image--code"><img src="/project-images/quiz-code.webp" alt="Ausschnitt aus dem PHP-Quellcode des Quizspiels" width="880" height="550" loading="lazy" decoding="async"></div><figcaption>PHP-Code aus dem Repository</figcaption></figure>
           <details class="case-study" id="projekt-quiz"><summary>Wer wird Millionär?: Projekterklärung lesen</summary><div><h4>Ausgangslage und Umsetzung</h4><p>Das Quiz überträgt Fragen und Antwortmöglichkeiten in die Kommandozeile. PHP verarbeitet die Eingaben, wertet Antworten aus und bietet einen 50:50-Joker.</p><p><strong>Stand:</strong> Der Quellcode ist im Repository verfügbar. Persönlicher Beitrag, Zeitraum und Lernerfahrungen sind noch zu ergänzen.</p><a href="https://github.com/philippesaxer/werwirdmillion-r" target="_blank" rel="noopener noreferrer">Wer wird Millionär? auf GitHub <span class="external-note">(öffnet neuen Tab)</span></a></div></details>
@@ -166,11 +227,6 @@
           <div class="project-content"><p class="project-category">Systeme und Backend</p><h3>Compose Demo</h3><p class="project-summary">Eine kleine Flask-Anwendung zählt Aufrufe mit Redis. Docker Compose verbindet Web- und Datendienst zu einer lokalen Entwicklungsumgebung.</p><div class="badges"><span>Python</span><span>Flask</span><span>Redis</span><span>Docker</span></div></div>
           <figure class="project-media"><div class="project-image project-image--code"><img src="/project-images/compose-code.webp" alt="Ausschnitt aus der Docker-Compose-Konfiguration des Projekts" width="880" height="550" loading="lazy" decoding="async"></div><figcaption>Compose-Konfiguration aus dem Repository</figcaption></figure>
           <details class="case-study" id="projekt-compose-demo"><summary>Compose Demo: Projekterklärung lesen</summary><div><h4>Ausgangslage und Umsetzung</h4><p>Die Demo verbindet eine kleine Flask-Anwendung mit Redis. Docker Compose startet den Web- und den Datendienst als lokale Entwicklungsumgebung; die Anwendung zählt Aufrufe.</p><p><strong>Stand:</strong> Der Quellcode ist im Repository verfügbar. Persönlicher Beitrag, Zeitraum und Lernerfahrungen sind noch zu ergänzen.</p><a href="https://github.com/philippesaxer/m210/tree/main/compose-demo" target="_blank" rel="noopener noreferrer">Compose Demo auf GitHub <span class="external-note">(öffnet neuen Tab)</span></a></div></details>
-        </article>
-        <article class="project-card">
-          <div class="project-content"><p class="project-category">Frontend und UI</p><h3>Analoge Uhr</h3><p class="project-summary">Eine analoge Uhr als Browser-Projekt mit CSS und JavaScript. Die Zeigeraktualisierung der geprüften Version benötigt eine Korrektur.</p><div class="badges"><span>HTML</span><span>CSS</span><span>JavaScript</span></div></div>
-          <figure class="project-media"><div class="project-image project-image--clock"><img src="/project-images/analoge-uhr.webp" alt="Ansicht der analogen Uhr in der geprüften öffentlichen Version" width="416" height="416" loading="lazy" decoding="async"></div><figcaption>Ansicht der öffentlich verfügbaren Version</figcaption></figure>
-          <details class="case-study" id="projekt-analog-uhr"><summary>Analoge Uhr: Projekterklärung lesen</summary><div><h4>Ausgangslage und Umsetzung</h4><p>Das Projekt zeigt eine analoge Uhr. Laut Repository stammen CSS und JavaScript von Philippe; die HTML-Grundlage stammt von Reto Fröhlicher. In der geprüften Fassung verhindert ein JavaScript-Fehler die Aktualisierung der Zeiger.</p><p><strong>Stand:</strong> Der Quellcode beziehungsweise die Dokumentation ist auf GitHub verfügbar. Weitere persönliche Beiträge und Lernerfahrungen sind noch zu ergänzen.</p><a href="https://github.com/philippesaxer/analogclock" target="_blank" rel="noopener noreferrer">Analoge Uhr auf GitHub <span class="external-note">(öffnet neuen Tab)</span></a></div></details>
         </article>
       </div>
       <div class="project-carousel-navigation" id="project-carousel-navigation" role="group" aria-label="Projektkarussell bedienen" hidden>
