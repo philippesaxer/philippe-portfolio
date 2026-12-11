@@ -542,3 +542,64 @@ body:not(.immersive) .legal-page a { overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   body:not(.immersive) .footer-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: 3rem; padding-bottom: 2.5rem; }
 }
+
+/* Softer shapes for the reading view. */
+body:not(.immersive) :is(.view-toggle, .button, .copy-email, .project-carousel-actions button) {
+  border-radius: 999px;
+}
+body:not(.immersive) .button-secondary {
+  min-height: 52px;
+  padding-inline: 1.3rem;
+  border: 1px solid #b8aa8c;
+  background: rgba(239, 247, 233, .035);
+}
+body:not(.immersive) .button-secondary:hover { background: rgba(239, 247, 233, .1); }
+body:not(.immersive) .hero-portrait {
+  overflow: hidden;
+  border-radius: clamp(2rem, 4vw, 3.5rem);
+  box-shadow: 0 22px 55px rgba(5, 16, 9, .22), 8px 8px 0 rgba(198, 165, 120, .18);
+}
+body:not(.immersive) .badges span { border-radius: 999px; }
+body:not(.immersive) .skills-overview { gap: 1rem; }
+body:not(.immersive) .skills-overview .skill-card,
+body:not(.immersive) .skills-overview .skill-card + .skill-card {
+  padding: 1.7rem;
+  border: 1px solid rgba(231, 230, 215, .18);
+  border-radius: 1.5rem;
+  background: #223b2b;
+}
+body:not(.immersive) .project-card,
+body:not(.immersive) .carousel-enabled .project-card {
+  overflow: hidden;
+  border: 1px solid #607969;
+  border-radius: 1.75rem;
+  background: #223b2b;
+}
+body:not(.immersive) .project-content { padding: clamp(1rem, 2vw, 1.5rem); }
+body:not(.immersive) .project-card .case-study { margin: auto clamp(1rem, 2vw, 1.5rem) 0; padding: .65rem 0; }
+body:not(.immersive) .contact-grid {
+  border: 1px solid rgba(231, 230, 215, .18);
+  border-radius: 2rem;
+  background: rgba(15, 35, 23, .25);
+}
+body:not(.immersive) .contact-info { padding: clamp(1.5rem, 4vw, 3rem); }
+body:not(.immersive) .tool-cabinet { border-radius: 1.75rem; }
+body:not(.immersive) .tool-cabinet::before,
+body:not(.immersive) .tool-cabinet::after { border-radius: 0 0 .4rem .4rem; }
+body:not(.immersive) .tool-cabinet .skill-drawer { border-radius: 1.15rem; }
+body:not(.immersive) .tool-cabinet .drawer-icon { border-radius: .85rem; }
+body:not(.immersive) .tool-cabinet .drawer-toggle { border-radius: 999px; }
+body:not(.immersive) .skills-detail-page .skill-card,
+body:not(.immersive) .skills-detail-page .skill-card + .skill-card {
+  padding: 1.4rem;
+  border: 1px solid rgba(231, 230, 215, .18);
+  border-radius: 1.15rem;
+  background: #263f30;
+}
+@media (max-width: 700px) {
+  body:not(.immersive) .skills-overview .skill-card,
+  body:not(.immersive) .skills-overview .skill-card + .skill-card { padding: 1.5rem; }
+  body:not(.immersive) .project-card,
+  body:not(.immersive) .carousel-enabled .project-card { border-radius: 1.35rem; }
+  body:not(.immersive) .project-card .case-study { margin-inline: 1rem; }
+}
