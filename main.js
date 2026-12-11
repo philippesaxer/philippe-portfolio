@@ -44,6 +44,11 @@ function syncCarouselControls() {
     else dot.removeAttribute('aria-current');
   });
 }
+function closeOtherProjectDetails(selectedIndex) {
+  projectCards.forEach((card, index) => {
+    if (index !== selectedIndex) card.querySelectorAll('details[open]').forEach(detail => { detail.open = false; });
+  });
+}
 function updateCarousel() {
   if (document.body.classList.contains('immersive') || !projectGrid.clientWidth) return;
   const bounds = projectGrid.getBoundingClientRect();
@@ -53,6 +58,7 @@ function updateCarousel() {
     return Math.abs(rect.left + rect.width / 2 - center) < best.distance
       ? {index, distance: Math.abs(rect.left + rect.width / 2 - center)} : best;
   }, {index: 0, distance: Infinity}).index;
+  closeOtherProjectDetails(currentProject);
   syncCarouselControls();
 }
 function scheduleRotation() {
@@ -62,6 +68,7 @@ function scheduleRotation() {
 }
 function goToProject(index, instant = false) {
   if (index < 0 || index >= projectCards.length) return;
+  closeOtherProjectDetails(index);
   const bounds = projectGrid.getBoundingClientRect();
   const card = projectCards[index].getBoundingClientRect();
   const offset = card.left + card.width / 2 - (bounds.left + bounds.width / 2);

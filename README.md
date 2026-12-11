@@ -21,7 +21,7 @@ In der 3D-Ansicht wählen die Punkte am rechten Rand den Standort; die Linie zei
 
 - Die unterschiedlichen Schulbezeichnungen BMZ und TBZ / BMS sind nicht belegt und wurden daher vorläufig nicht genannt. Die richtige Bezeichnung ergänzen.
 - Persönlichen Beitrag, Zeitraum, Status und Lernerfahrungen für die Projekte anhand eigener Angaben ergänzen; vorhandene Beschreibungen und Links überprüfen.
-- Vollständiges Impressum und Datenschutzhinweise, insbesondere Hosting und Verbindungsdaten, mit den tatsächlichen Angaben ergänzen und rechtlich prüfen lassen.
+- Impressum und Datenschutzerklärung bei Änderungen am Hosting oder an der Datenverarbeitung aktualisieren und rechtlich prüfen lassen.
 - Es sind keine Analyse- oder Werbedienste und kein Formularversand eingebunden. Falls sich dies ändert, Datenschutz und erforderliche Einwilligungen neu prüfen.
 - Nach der Veröffentlichung Canonical-URL, Weiterleitungen, Sitemap, E-Mail und Projektlinks prüfen. Leistung mit echten Nutzungsdaten und auf realen Geräten messen.
 
