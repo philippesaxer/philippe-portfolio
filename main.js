@@ -210,7 +210,8 @@ async function showScene({ automatic = false } = {}) {
   if (!automatic) stationButtons[0].focus({preventScroll:true});
 }
 function sceneScrollRange() {
-  return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const scroller = document.scrollingElement || document.documentElement;
+  return Math.max(0, scroller.scrollHeight - scroller.clientHeight);
 }
 function updateSceneScrollbar() {
   if (!document.body.classList.contains('immersive')) return;
@@ -222,6 +223,7 @@ function updateSceneScrollbar() {
   stationSections.forEach((section, index) => {
     if (section.getBoundingClientRect().top <= 1) reachedStation = index;
   });
+  if (range > 0 && window.scrollY >= range - 1) reachedStation = stationButtons.length - 1;
   stationButtons.forEach((button, index) => {
     if (index === reachedStation) button.setAttribute('aria-current', 'step');
     else button.removeAttribute('aria-current');
