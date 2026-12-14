@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101c15">
+  <title>Philippes Welt</title><meta name="description" content="Erkunde Philippes interaktiven Portfolio-Raum.">
+  <link rel="stylesheet" href="/world/style.css">
+</head>
+<body>
+  <canvas id="world" aria-label="Interaktiver 3D-Raum"></canvas>
+  <div id="intro" class="intro">
+
+    <div class="intro-copy"><span class="eyebrow">PHILIPPE SAXER / PORTFOLIO</span><p>EINTAUCHEN IN MEINE WELT</p></div>
+    <div class="intro-bottom"><button id="skip" class="text-button" type="button">Intro überspringen</button><span id="altitude">ALT 300 M</span></div>
+  </div>
+  <div id="portal-flash" class="portal-flash" aria-hidden="true" hidden></div>
+  <div id="welcome" class="overlay" hidden><div class="panel welcome-panel">
+    <span class="eyebrow">WILLKOMMEN IN MEINER WELT</span><h1>Schön, dass du<br>hier bist.</h1>
+    <p>Entdecke meinen Arbeitsplatz, die Beat-Ecke und die Penalty-Zone.</p>
+    <div class="instructions"><span><b>W A S D</b> Bewegen</span><span><b>MAUS</b> Umsehen</span><span><b>E</b> Interagieren</span></div>
+    <button id="start" class="primary" type="button">Raum betreten</button><a href="/">Direkt zum Portfolio</a>
+    <nav class="station-links" aria-label="Station direkt öffnen">
+      <a href="/fussball/">Fussball</a><a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
+    </nav>
+  </div></div>
+  <div id="hud" hidden>
+    <div class="hud-top"><div><span class="eyebrow">PHILIPPE SAXER</span><strong>MEINE WELT <span class="dot">●</span></strong></div><button id="settings-open" class="icon-button" type="button" aria-label="Einstellungen öffnen">☰</button></div>
+    <div class="crosshair" aria-hidden="true"></div><button id="interact" class="interaction" type="button" hidden></button>
+    <div class="hud-bottom"><span>ESC FÜR MENÜ</span></div>
+    <div class="mobile-controls" aria-label="Steuerung"><button type="button" data-move="forward" aria-label="Vorwärts">↑</button>
+      <div><button type="button" data-move="left" aria-label="Links">←</button><button type="button" data-move="back" aria-label="Zurück">↓</button><button type="button" data-move="right" aria-label="Rechts">→</button></div>
+      <small>Zum Umsehen auf dem Bild ziehen</small>
+    </div>
+  </div>
+  <div id="settings" class="overlay" hidden><div class="panel">
+    <span class="eyebrow">PAUSE / EINSTELLUNGEN</span><h2>Ein Moment Ruhe.</h2><p>Wähle die Darstellung, die zu deinem Gerät passt.</p>
+    <label for="quality">Grafik</label><select id="quality"><option value="high">Hohe Qualität</option><option value="performance">Performance</option></select>
+    <button id="resume" class="primary" type="button">Weiter erkunden</button><button id="sound-toggle" class="secondary" type="button">Ton: an</button><a href="/">Zum Portfolio</a>
+    <nav class="station-links" aria-label="Station direkt öffnen">
+      <a href="/fussball/">Fussball</a><a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
+    </nav>
+  </div></div>
+  <audio id="beat-audio"></audio>
+  <input id="beat-upload" type="file" accept="audio/*" hidden>
+  <input id="project-input" class="station-text-input" type="text" maxlength="60" tabindex="-1" autocomplete="off" aria-label="Lokale Projektnotiz eingeben und mit Enter speichern">
+  <div id="station-ui" class="station-ui" hidden>
+    <span id="station-label">STATION</span><button id="station-back" type="button">Zurück in den Raum</button>
+  </div>
+  <div id="station-actions" class="accessible-actions" hidden aria-label="Stationssteuerung">
+    <button id="beat-play-action" type="button">Beat abspielen oder pausieren</button>
+    <button id="beat-file-action" type="button">Audiodatei auswählen</button>
+    <button id="board-add-action" type="button">Lokale Projektnotiz hinzufügen</button>
+  </div>
+  <div id="penalty" class="penalty-panel" hidden>
+    <div><span class="eyebrow">01 / PENALTY</span><strong id="score">TORE 0 / 0 · SERIE 0</strong></div>
+    <p id="penalty-help">Klicke oder tippe ins Tor, um zu schiessen.</p>
+    <p id="penalty-status" role="status">Wähle dein Ziel.</p>
+    <button id="penalty-close" class="secondary" type="button">Zurück</button>
+  </div>
+  <div id="goal-feedback" class="goal-feedback" hidden aria-live="polite">
+    <strong id="feedback-title"></strong><span id="feedback-detail"></span>
+  </div>
+  <div id="error" class="overlay" hidden><div class="panel"><h2>Der Raum konnte nicht gestartet werden.</h2><p>Dein Browser unterstützt möglicherweise kein WebGL.</p><a href="/">Zum Portfolio</a></div></div>
+  <noscript><div class="overlay"><div class="panel"><h2>JavaScript ist für den Raum nötig.</h2><a href="/">Zum Portfolio</a></div></div></noscript>
+  <script type="module" src="/world/src/main.ts"></script>
+</body>
+</html>

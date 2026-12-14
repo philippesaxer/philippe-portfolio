@@ -296,3 +296,16 @@ html.immersive-scrollbar::-webkit-scrollbar { display: none; }
 .case-study div { padding: 1rem 0; color: #d5ded1; }
 .case-study h4 { margin: 0 0 .5rem; color: #f1f0e7; font-size: 1rem; }
 .case-study a { color: #fff; font-weight: 700; }
+
+/* Direct access to the interactive room and its stations. */
+.world-menu{position:relative}
+.world-menu summary{list-style:none;cursor:pointer;color:#d0dbce;font-size:.875rem;font-weight:500;white-space:nowrap}
+.world-menu summary::-webkit-details-marker{display:none}
+.world-menu summary:after{content:"  ▾";font-size:.7em}
+.world-menu summary:hover,.world-menu[open] summary{color:#fff}
+.world-menu-list{position:absolute;top:calc(100% + .7rem);right:0;z-index:25;min-width:190px;padding:.45rem;background:#172b1e;border:1px solid #6f8f73;border-radius:16px;box-shadow:0 14px 38px #0007}
+.primary-nav .world-menu-list a{display:block;padding:.65rem .8rem;border-radius:10px;color:#ecf3e9}
+.primary-nav .world-menu-list a:hover,.primary-nav .world-menu-list a:focus-visible{background:#34533b}
+.scene-world-link{position:fixed;z-index:25;left:1.2rem;bottom:1.2rem;padding:.75rem 1rem;border:1px solid #a0c49d;border-radius:999px;background:#14291fe8;color:#e9f3e6;text-decoration:none;font-size:.8rem;font-weight:700;box-shadow:0 6px 22px #0004}
+.scene-world-link:hover{background:#31543a}
+@media(max-width:600px){.world-menu-list{left:0;right:auto}.scene-world-link{left:.75rem;bottom:.75rem;font-size:.72rem}}

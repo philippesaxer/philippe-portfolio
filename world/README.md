@@ -1,0 +1,28 @@
+# Philippes Welt
+
+Im Projekt-Hauptordner:
+
+    npm install
+    npm run dev
+    npm run build
+
+Die Vorschau läuft unter http://localhost:5173/world/. Der gemeinsame Build enthält die Hauptseite und alle Stationen; der bestehende GitHub-Pages-Workflow veröffentlicht sie beim nächsten Deployment.
+
+Direkte Adressen:
+- /fussball/ – Penalty
+- /beatmanager/ – Beat-Station
+- /whiteboard/ – Projektboard
+
+Die Stationen sind auch direkt im Raum erreichbar. Desktop: WASD oder Pfeiltasten bewegen, Maus umsehen, E interagieren. Auf dem Handy mit Richtungstasten bewegen und auf der Szene ziehen. In den 3D-Stationen die Schaltflächen auf dem Bildschirm anklicken oder antippen; Escape oder „Zurück in den Raum“ beendet die Ansicht. In der Beat-Station funktionieren zusätzlich Leertaste, Pfeiltasten und F für eine lokale Datei. Auf dem Projektboard öffnet N die Eingabe einer lokalen Notiz. Mit /world/?spawn=desk entfällt das Intro.
+
+## Beats und Projekte
+
+Audiodateien in public/beats ablegen und in world/src/data.ts in beats mit URL /beats/dateiname eintragen. In der Beat-Station können Dateien auch lokal getestet werden; sie werden nicht hochgeladen.
+
+Die öffentlich sichtbaren laufenden Projekte stehen in world/src/projects.ts. Zusätzliche Notizen auf dem Board bleiben nur im jeweiligen Browser und werden nicht veröffentlicht.
+
+## Eigene 3D-Modelle
+
+In world/src/assets.ts können für room, desk und keeper GLB- oder glTF-Dateien konfiguriert werden, z. B. /models/keeper.glb. Die Dateien gehören unter public/models/. Die eingebauten Objekte bleiben als Fallback erhalten, falls kein Modell angegeben ist oder das Laden fehlschlägt. Modelle werden anhand ihrer Abmessungen eingepasst und mit der Unterkante auf dem Boden ausgerichtet; bei Bedarf müssen Ausrichtung und Masse der Quelldatei angepasst werden. Die Decoder unter public/decoders unterstützen Draco-komprimierte Geometrie und KTX2-Texturen. Der Test mit einem einfachen glTF-Modell deckt das Laden und den Fallback ab; eigene komprimierte Modelle müssen zusätzlich geprüft werden.
+
+Der KI-Assistent und eigene Beats sind noch nicht umgesetzt. Der Torwart ist prozedural modelliert; für fotorealistische Qualität ist ein hochwertiges 3D-Modell notwendig.

@@ -1,0 +1,143 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { addWorkspaceAssets } from '../../workspace-assets.js';
+import { FootballArea } from './football';
+import { floorMaterial } from './materials';
+import { BeatStation, ProjectBoard } from './stations';
+
+export class Room {
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .08, 80);
+  renderer: THREE.WebGLRenderer;
+  composer: EffectComposer;
+  football: FootballArea;
+  roomShell: THREE.Group;
+  desk: THREE.Group;
+  beats: BeatStation;
+  board: ProjectBoard;
+
+  quality = 'high';
+  focusMode = false;
+  constructor(canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.scene.background = new THREE.Color(0x101c16);
+    this.scene.fog = new THREE.Fog(0x101c16, 13, 32);
+    const environment = new RoomEnvironment();
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(environment, .08).texture;
+    this.scene.environmentIntensity = .22;
+    environment.dispose(); pmrem.dispose();
+    this.scene.add(new THREE.HemisphereLight(0xd2ebc8, 0x19180f, 1.1));
+    const light = new THREE.DirectionalLight(0xffd2a1, 2.25);
+    light.position.set(-5, 8, 5); light.castShadow = true;
+    light.shadow.mapSize.set(1024, 1024);
+    Object.assign(light.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .1, far: 25 });
+    light.shadow.normalBias = .025; this.scene.add(light);
+    const glow = new THREE.PointLight(0xb8efb6, 10, 6, 2); glow.position.set(0, 2.3, -4.5); this.scene.add(glow);
+    const warm = new THREE.PointLight(0xffc58e, 18, 9, 2); warm.position.set(-4.2, 3, -1); this.scene.add(warm);
+    const mat = (color: number, options: any = {}) => new THREE.MeshStandardMaterial({ color, roughness: .8, ...options });
+    const dark = mat(0x17261d), wall = mat(0x213a29), wood = mat(0x886a4e), ivory = mat(0xe3ddcb), metal = mat(0x60736a, { metalness: .6, roughness: .35 });
+    const box = (parent: THREE.Object3D, w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number, r = 0) => {
+      const mesh = new THREE.Mesh(r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+    };
+    this.roomShell = new THREE.Group(); this.scene.add(this.roomShell);
+    box(this.roomShell, 14, .2, 13, floorMaterial(), 0, -.1, 0);
+    box(this.roomShell, 14, 5, .2, wall, 0, 2.5, -6.4);
+    box(this.roomShell, 14, 5, .2, wall, 0, 2.5, 6.4);
+    box(this.roomShell, .2, 5, 13, wall, -7, 2.5, 0);
+    box(this.roomShell, .2, 5, 13, wall, 7, 2.5, 0);
+    box(this.roomShell, 14, .2, 13, mat(0x1a2b20), 0, 5.1, 0);
+    // Skirting, wall panels and ceiling lights anchor the room visually.
+    for (const z of [-6.28,6.28]) {
+      box(this.roomShell,13.8,.16,.06,wood,0,.10,z);
+      box(this.roomShell,13.8,.055,.06,metal,0,3.3,z);
+    }
+    for (const x of [-6.86,6.86]) {
+      box(this.roomShell,.06,.16,12.4,wood,x,.10,0);
+      box(this.roomShell,.06,.055,12.4,metal,x,3.3,0);
+    }
+    for (const x of [-5.9,-4.4,-2.9,-1.4,.1,1.6,3.1,4.6,6.1])
+      box(this.roomShell,.025,2.9,.025,mat(0x2a4430),x,1.7,-6.27);
+    for (const x of [-4,0,4]) {
+      box(this.roomShell,1.1,.035,.18,mat(0x25392c),x,4.96,0,.02);
+      box(this.roomShell,.85,.012,.08,mat(0xb9c9a8,{emissive:0x92a881,emissiveIntensity:.7}),x,4.935,0,.01);
+    }
+    // Dimensions and furnishings mirror the existing procedural desk.
+    const desk = this.desk = new THREE.Group(); desk.scale.setScalar(.62); desk.position.set(0, 1.03, -4.25); this.scene.add(desk);
+    box(desk, 7.15, .25, 4.35, wood, 0, 0, 0, .07);
+    box(desk, 7.18, .055, 4.38, wood, 0, .15, 0, .04);
+    for (const x of [-3.05, 3.05]) for (const z of [-1.75, 1.75]) box(desk, .17, 1.65, .17, dark, x, -.85, z, .04);
+    box(desk, 4.1, .035, 1.8, mat(0x344940), -.1, .2, .55, .1);
+    box(desk, 1.15, .1125, .98, dark, -.4, .23375, -1.305, .04);
+    box(desk, .13, .72, .14, metal, -.4, .6, -1.65, .03);
+    box(desk, 2.8, 1.66, .15, dark, -.4, 1.48, -1.52, .07);
+    const screenCanvas = document.createElement('canvas'); screenCanvas.width = 2048; screenCanvas.height = 1152;
+    const c = screenCanvas.getContext('2d')!; c.scale(2,2);
+    c.fillStyle = '#192c20'; c.fillRect(0, 0, 1024, 576); c.fillStyle = '#c1d4b2'; c.font = 'bold 26px system-ui'; c.fillText('PHILIPPE SAXER  /  PORTFOLIO', 65, 75);
+    c.fillStyle = '#f1f0e7'; c.font = '80px Georgia'; c.fillText('Hallo, ich bin', 65, 225); c.fillText('Philippe.', 65, 320);
+    c.fillStyle = '#bcd1ae'; c.font = '31px system-ui'; c.fillText('Ideen, Projekte und ein bisschen Neugier.', 65, 405); c.fillText('PORTFOLIO ÖFFNEN  ↗', 65, 500);
+    const screenTexture = new THREE.CanvasTexture(screenCanvas); screenTexture.colorSpace = THREE.SRGBColorSpace;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.63, 1.48), new THREE.MeshBasicMaterial({ map: screenTexture }));
+    screen.position.set(-.4, 1.49, -1.435); desk.add(screen);
+    box(desk, 2.45, .14, .91, dark, -.47, .29, .48, .07);
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 8; col++) box(desk, .245, .095, .34, ivory, -1.415 + col * .27, .4, .265 + row * .41, .025);
+    // The original accessories were made for supporting surfaces in the old scene.
+    // Add those surfaces here and align each object with them.
+    box(desk,1.5,.105,1.34,mat(0x526a5a),2.15,.23,.98,.025);
+    box(desk,1.42,.04,1.26,ivory,2.15,.3025,.98,.015);
+    const mouse = new THREE.Mesh(new THREE.SphereGeometry(.3,32,24),mat(0x293b33,{roughness:.32,metalness:.12}));
+    mouse.scale.set(.82,.42,1.28); mouse.position.set(1.1,.35,.4); mouse.castShadow=true; desk.add(mouse);
+    const beforeAssets = desk.children.length;
+    const accessories = addWorkspaceAssets(desk);
+    accessories.lamp.position.y = -.045;
+    accessories.headphones.position.y = .14;
+    accessories.pencil.position.y = .35;
+    for (const object of desk.children.slice(beforeAssets)) {
+      if (object instanceof THREE.Group && Math.abs(object.position.y-.23)<.001) object.position.y=.1775;
+    }
+    // Studio desk, four legs and gear aligned on its surface.
+    box(this.scene,1.5,.14,3.0,wood,-5.65,1.05,-1,.04);
+    for (const x of [-6.19,-5.11]) for (const z of [-2.15,.15])
+      box(this.scene,.1,1,.1,metal,x,.5,z);
+    for (const z of [-2.05,.05]) {
+      box(this.scene,.40,.72,.38,dark,-5.48,1.48,z,.03);
+      const cone = new THREE.Mesh(new THREE.CircleGeometry(.12,32),new THREE.MeshStandardMaterial({color:0x9dae9c,metalness:.25,roughness:.52}));
+      cone.rotation.y=Math.PI/2; cone.position.set(-5.274,1.48,z); this.scene.add(cone);
+      const dust = new THREE.Mesh(new THREE.CircleGeometry(.048,24),new THREE.MeshStandardMaterial({color:0x26392d,roughness:.45}));
+      dust.rotation.y=Math.PI/2; dust.position.set(-5.272,1.48,z); this.scene.add(dust);
+    }
+    box(this.scene,.7,.09,1.05,mat(0x334d3d),-5.45,1.165,-1,.03);
+    for(let i=0;i<6;i++) for(let j=0;j<3;j++)
+      box(this.scene,.075,.012,.075,mat(i%2?0xaecba5:0x789777,{emissive:0x4c7754,emissiveIntensity:.3}),-5.67+j*.2,1.217,-1.39+i*.15,.012);
+    this.beats = new BeatStation(this.scene,document.querySelector('#beat-audio') as HTMLAudioElement,document.querySelector('#beat-upload') as HTMLInputElement);
+    this.board = new ProjectBoard(this.scene,document.querySelector('#project-input') as HTMLInputElement);
+    this.football = new FootballArea(this.scene);
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .16, .5, .9));
+    this.composer.addPass(new OutputPass());
+    this.resize(); this.setQuality('high');
+  }
+  setQuality(value: string) {
+    this.quality = value;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, value === 'performance' ? 1 : 1.5));
+    this.renderer.shadowMap.enabled = value !== 'performance';
+    this.resize();
+  }
+  resize() {
+    this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
+    this.renderer.setSize(innerWidth, innerHeight); this.composer.setSize(innerWidth, innerHeight);
+  }
+  render() { if (this.quality === 'performance' || this.focusMode) this.renderer.render(this.scene, this.camera); else this.composer.render(); }
+}
