@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 
 function redirectWorld(req, res, next) {
-  if (req.url?.split('?')[0] !== '/world') return next();
-  res.writeHead(308, { Location: '/world/' + req.url.slice('/world'.length) });
+  const path = req.url?.split('?')[0];
+  if (!path || !['/world', '/fussball', '/beatmanager', '/whiteboard', '/world/football', '/world/beats', '/world/projects'].includes(path)) return next();
+  res.writeHead(308, { Location: path + '/' + req.url.slice(path.length) });
   res.end();
 }
-
 export default defineConfig({
   plugins: [{
     name: 'world-station-pages',

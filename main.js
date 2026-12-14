@@ -294,11 +294,12 @@ if (!location.hash) showScene({automatic: true});
 
 // The return link is only present when arriving from the 3D world.
 if (new URLSearchParams(location.search).get('mode') === 'game') {
+  document.querySelector('.scene-world-link')?.setAttribute('hidden', '');
   const worldReturn = document.createElement('a');
 
   worldReturn.href = '/world/?spawn=desk';
   worldReturn.textContent = '← Zurück in den Raum';
   worldReturn.setAttribute('aria-label', 'Zurück in den 3D-Raum');
-  Object.assign(worldReturn.style, { position: 'fixed', top: '1rem', right: '1rem', zIndex: '9999', padding: '.75rem 1rem', background: '#d5e6c7', color: '#13291b', border: '1px solid #526f59', borderRadius: '999px', font: '700 14px system-ui', textDecoration: 'none', boxShadow: '0 4px 20px #0003' });
+  Object.assign(worldReturn.style, { position: 'fixed', bottom: '1rem', left: '1rem', zIndex: '9999', padding: '.75rem 1rem', background: '#d5e6c7', color: '#13291b', border: '1px solid #526f59', borderRadius: '999px', font: '700 14px system-ui', textDecoration: 'none', boxShadow: '0 4px 20px #0003' });
   document.body.append(worldReturn);
 }

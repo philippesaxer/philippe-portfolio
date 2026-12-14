@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { addWorkspaceAssets } from '../../workspace-assets.js';
-import { FootballArea } from './football';
+import { FootballArea, FOOTBALL_OFFSET } from './football';
 import { floorMaterial } from './materials';
 import { BeatStation, ProjectBoard } from './stations';
 
@@ -44,7 +44,7 @@ export class Room {
     Object.assign(light.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .1, far: 25 });
     light.shadow.normalBias = .025; this.scene.add(light);
     const glow = new THREE.PointLight(0xb8efb6, 10, 6, 2); glow.position.set(0, 2.3, -4.5); this.scene.add(glow);
-    const warm = new THREE.PointLight(0xffc58e, 18, 9, 2); warm.position.set(-4.2, 3, -1); this.scene.add(warm);
+    const warm = new THREE.PointLight(0xffc58e, 18, 9, 2); warm.position.set(-4.2, 3, 0); this.scene.add(warm);
     const mat = (color: number, options: any = {}) => new THREE.MeshStandardMaterial({ color, roughness: .8, ...options });
     const dark = mat(0x17261d), wall = mat(0x213a29), wood = mat(0x886a4e), ivory = mat(0xe3ddcb), metal = mat(0x60736a, { metalness: .6, roughness: .35 });
     const box = (parent: THREE.Object3D, w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number, r = 0) => {
@@ -52,22 +52,22 @@ export class Room {
       mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
     };
     this.roomShell = new THREE.Group(); this.scene.add(this.roomShell);
-    box(this.roomShell, 14, .2, 13, floorMaterial(), 0, -.1, 0);
-    box(this.roomShell, 14, 5, .2, wall, 0, 2.5, -6.4);
-    box(this.roomShell, 14, 5, .2, wall, 0, 2.5, 6.4);
-    box(this.roomShell, .2, 5, 13, wall, -7, 2.5, 0);
-    box(this.roomShell, .2, 5, 13, wall, 7, 2.5, 0);
-    box(this.roomShell, 14, .2, 13, mat(0x1a2b20), 0, 5.1, 0);
+    box(this.roomShell, 12.4, .2, 13, floorMaterial(), 0, -.1, 0);
+    box(this.roomShell, 12.4, 5, .2, wall, 0, 2.5, -6.4);
+    box(this.roomShell, 12.4, 5, .2, wall, 0, 2.5, 6.4);
+    box(this.roomShell, .2, 5, 13, wall, -6.2, 2.5, 0);
+    box(this.roomShell, .2, 5, 13, wall, 6.2, 2.5, 0);
+    box(this.roomShell, 12.4, .2, 13, mat(0x1a2b20), 0, 5.1, 0);
     // Skirting, wall panels and ceiling lights anchor the room visually.
     for (const z of [-6.28,6.28]) {
-      box(this.roomShell,13.8,.16,.06,wood,0,.10,z);
-      box(this.roomShell,13.8,.055,.06,metal,0,3.3,z);
+      box(this.roomShell,12.2,.16,.06,wood,0,.10,z);
+      box(this.roomShell,12.2,.055,.06,metal,0,3.3,z);
     }
-    for (const x of [-6.86,6.86]) {
+    for (const x of [-6.06,6.06]) {
       box(this.roomShell,.06,.16,12.4,wood,x,.10,0);
       box(this.roomShell,.06,.055,12.4,metal,x,3.3,0);
     }
-    for (const x of [-5.9,-4.4,-2.9,-1.4,.1,1.6,3.1,4.6,6.1])
+    for (const x of [-5.5,-4,-2.5,-1,.5,2,3.5,5])
       box(this.roomShell,.025,2.9,.025,mat(0x2a4430),x,1.7,-6.27);
     for (const x of [-4,0,4]) {
       box(this.roomShell,1.1,.035,.18,mat(0x25392c),x,4.96,0,.02);
@@ -106,23 +106,25 @@ export class Room {
     for (const object of desk.children.slice(beforeAssets)) {
       if (object instanceof THREE.Group && Math.abs(object.position.y-.23)<.001) object.position.y=.1775;
     }
+    const studio=new THREE.Group();studio.position.set(.3,0,1);this.scene.add(studio);
     // Studio desk, four legs and gear aligned on its surface.
-    box(this.scene,1.5,.14,3.0,wood,-5.65,1.05,-1,.04);
+    box(studio,1.5,.14,3.0,wood,-5.65,1.05,-1,.04);
     for (const x of [-6.19,-5.11]) for (const z of [-2.15,.15])
-      box(this.scene,.1,1,.1,metal,x,.5,z);
+      box(studio,.1,1,.1,metal,x,.5,z);
     for (const z of [-2.05,.05]) {
-      box(this.scene,.40,.72,.38,dark,-5.48,1.48,z,.03);
+      box(studio,.40,.72,.38,dark,-5.48,1.48,z,.03);
       const cone = new THREE.Mesh(new THREE.CircleGeometry(.12,32),new THREE.MeshStandardMaterial({color:0x9dae9c,metalness:.25,roughness:.52}));
-      cone.rotation.y=Math.PI/2; cone.position.set(-5.274,1.48,z); this.scene.add(cone);
+      cone.rotation.y=Math.PI/2; cone.position.set(-5.274,1.48,z); studio.add(cone);
       const dust = new THREE.Mesh(new THREE.CircleGeometry(.048,24),new THREE.MeshStandardMaterial({color:0x26392d,roughness:.45}));
-      dust.rotation.y=Math.PI/2; dust.position.set(-5.272,1.48,z); this.scene.add(dust);
+      dust.rotation.y=Math.PI/2; dust.position.set(-5.272,1.48,z); studio.add(dust);
     }
-    box(this.scene,.7,.09,1.05,mat(0x334d3d),-5.45,1.165,-1,.03);
+    box(studio,.7,.09,1.05,mat(0x334d3d),-5.45,1.165,-1,.03);
     for(let i=0;i<6;i++) for(let j=0;j<3;j++)
-      box(this.scene,.075,.012,.075,mat(i%2?0xaecba5:0x789777,{emissive:0x4c7754,emissiveIntensity:.3}),-5.67+j*.2,1.217,-1.39+i*.15,.012);
+      box(studio,.075,.012,.075,mat(i%2?0xaecba5:0x789777,{emissive:0x4c7754,emissiveIntensity:.3}),-5.67+j*.2,1.217,-1.39+i*.15,.012);
     this.beats = new BeatStation(this.scene,document.querySelector('#beat-audio') as HTMLAudioElement,document.querySelector('#beat-upload') as HTMLInputElement);
     this.board = new ProjectBoard(this.scene,document.querySelector('#project-input') as HTMLInputElement);
-    this.football = new FootballArea(this.scene);
+    const pitch=new THREE.Group();pitch.position.x=FOOTBALL_OFFSET;this.scene.add(pitch);
+    this.football = new FootballArea(pitch);
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .16, .5, .9));

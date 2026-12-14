@@ -37,9 +37,9 @@ export class BeatStation {
   localUrl:string|null=null;
   message='';
   constructor(scene:THREE.Scene,private audio:HTMLAudioElement,private upload:HTMLInputElement) {
-    this.view=display(scene,1.65,.93,new THREE.Vector3(-5.18,1.88,-1),Math.PI/2);
+    this.view=display(scene,1.65,.93,new THREE.Vector3(-4.88,1.88,0),Math.PI/2);
     const stem=new THREE.Mesh(new THREE.BoxGeometry(.20,.24,.11),new THREE.MeshStandardMaterial({color:0x26392d,metalness:.4,roughness:.5}));
-    stem.position.set(-5.35,1.3,-1);scene.add(stem);
+    stem.position.set(-5.05,1.3,0);scene.add(stem);
     upload.addEventListener('change',()=>{
       const file=upload.files?.[0];if(!file)return;
       if(this.localUrl)URL.revokeObjectURL(this.localUrl);
@@ -129,7 +129,7 @@ export class ProjectBoard {
   page=0;
   constructor(scene:THREE.Scene,private input:HTMLInputElement) {
     this.view=display(scene,2.45,1.38,new THREE.Vector3(0,2.2,6.16),Math.PI);
-    this.view.frame.material=new THREE.MeshStandardMaterial({color:0xa9b3a1,roughness:.75,metalness:.2});
+    this.view.frame.material=new THREE.MeshStandardMaterial({color:0x72816f,roughness:.75,metalness:.2});
     try {
       const stored=JSON.parse(localStorage.getItem('world-project-notes')||'[]');
       if(Array.isArray(stored))this.local=stored.filter((x:any)=>typeof x?.title==='string').slice(0,20);
@@ -151,8 +151,8 @@ export class ProjectBoard {
   draw() {
     if(this.mobile){this.drawMobile();return;}
     const {ctx,texture}=this.view;
-    ctx.fillStyle='#e4e8dc';ctx.fillRect(0,0,W,H);
-    panel(ctx,55,50,W-110,H-100,'#f6f7f0',35);
+    ctx.fillStyle='#96a892';ctx.fillRect(0,0,W,H);
+    panel(ctx,55,50,W-110,H-100,'#bbcbb5',35);
     label(ctx,'PHILIPPE SAXER / WORK IN PROGRESS',115,145,39,'#52715a','700');
     label(ctx,'Aktuelle Projekte',115,275,108,'#1a3525','700');
     label(ctx,'IDEEN, DIE GERADE WACHSEN',118,340,32,'#708775','700');
@@ -160,14 +160,14 @@ export class ProjectBoard {
     const pages=Math.max(1,Math.ceil(items.length/3));this.page=Math.min(this.page,pages-1);
     for(const [i,item] of items.slice(this.page*3,this.page*3+3).entries()){
       const y=390+i*160;
-      panel(ctx,110,y,1828,135,i%2?'#e3eadc':'#e9efe3',25);
+      panel(ctx,110,y,1828,135,i%2?'#a9bfa6':'#aec3aa',25);
       panel(ctx,135,y+25,18,85,'#86ad83',7);
       label(ctx,clipped(item.title,45),180,y+55,51,'#1b3726','700');
       label(ctx,clipped(item.detail||'In Arbeit',65),180,y+105,34,'#52705a');
       label(ctx,i+this.page*3<currentProjects.length?'IN ARBEIT':'LOKAL',1700,y+72,29,'#557b5c','700');
     }
     if(this.editing){
-      panel(ctx,110,900,1828,95,'#d4e4d1',24);
+      panel(ctx,110,900,1828,95,'#9fb99d',24);
       label(ctx,clipped(this.input.value||'Projektnotiz eingeben und Enter drücken',55),145,961,42,'#203b28','600');
     }else{
       button(ctx,'+ LOKALE NOTIZ',110,900,570,95,true);
@@ -186,7 +186,7 @@ export class ProjectBoard {
   }
   drawMobile(){
     const {ctx,texture}=this.view;
-    ctx.fillStyle='#e4e8dc';ctx.fillRect(0,0,W,H);panel(ctx,45,40,W-90,H-80,'#f6f7f0',35);
+    ctx.fillStyle='#96a892';ctx.fillRect(0,0,W,H);panel(ctx,45,40,W-90,H-80,'#bbcbb5',35);
     label(ctx,'PHILIPPE SAXER / WORK IN PROGRESS',110,135,52,'#52715a','700');
     label(ctx,'Aktuelle Projekte',110,275,132,'#1a3525','700');
     label(ctx,'IDEEN, DIE GERADE WACHSEN',115,345,48,'#708775','700');
@@ -194,14 +194,14 @@ export class ProjectBoard {
     this.page=Math.min(this.page,pages-1);
     const item=items[this.page];
     if(item){
-      panel(ctx,105,395,1838,250,'#e7eee2',26);
+      panel(ctx,105,395,1838,250,'#aec3aa',26);
       panel(ctx,135,425,20,190,'#86ad83',7);
       label(ctx,clipped(item.title,26),185,490,83,'#1b3726','700');
       label(ctx,clipped(item.detail||'In Arbeit',35),185,570,62,'#52705a');
       label(ctx,this.page<currentProjects.length?'IN ARBEIT':'LOKAL',185,620,46,'#557b5c','700');
     }
     if(this.editing){
-      panel(ctx,105,700,1838,135,'#d4e4d1',24);
+      panel(ctx,105,700,1838,135,'#9fb99d',24);
       label(ctx,clipped(this.input.value||'Text eingeben und Enter drücken',30),145,787,70,'#203b28','600');
     }else{
       button(ctx,'+ NOTIZ',105,700,850,135,true,74);

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Room } from './room';
 import { FallScene } from './fall';
 import { loadWorldModels } from './assets';
-import { BALL_START, BALL_RADIUS, GOAL_HALF_WIDTH, GOAL_HEIGHT } from './football';
+import { BALL_START, BALL_RADIUS, GOAL_HALF_WIDTH, GOAL_HEIGHT, FOOTBALL_OFFSET } from './football';
 import { roomObjects, type StationId } from './data';
 
 const $ = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -61,12 +61,14 @@ function tone(frequency=260,duration=.09) {
 function showWelcome() {
   if(state!=='intro'&&state!=='transition')return;
   if(!assetsReady){waitingForAssets=true;return;}
-  waitingForAssets=false;intro.hidden=true;$('portal-flash').hidden=true;welcome.hidden=false;state='welcome';
+  waitingForAssets=false;intro.hidden=true;$('portal-flash').hidden=true;
   room.camera.fov=75;room.camera.updateProjectionMatrix();
-  if(directStation) {
-    const titles={penalty:'Fussball öffnen',beats:'Beat-Station öffnen',board:'Projektboard öffnen'};
-    $('start').textContent=titles[directStation];
+  if(directStation&&firstEntry){
+    firstEntry=false;welcome.hidden=true;state='playing';
+    if(directStation==='penalty')startPenalty();else enterStation(directStation);
+    return;
   }
+  welcome.hidden=false;state='welcome';
 }
 function landInRoom() {
   if(state!=='intro')return;
@@ -129,7 +131,7 @@ function stationTarget(which:'beats'|'board'){
   const beatDistance=Math.max(1.45,1.65/horizontal);
   const boardDistance=Math.max(2.0,2.45/horizontal);
   return which==='beats'
-    ?{position:new THREE.Vector3(-5.119+beatDistance,1.88,-1),yaw:Math.PI/2,pitch:0,fov:55}
+    ?{position:new THREE.Vector3(-4.819+beatDistance,1.88,0),yaw:Math.PI/2,pitch:0,fov:55}
     :{position:new THREE.Vector3(0,2.2,6.099-boardDistance),yaw:Math.PI,pitch:0,fov:55};
 }
 function enterStation(which:'beats'|'board'){
@@ -230,10 +232,10 @@ quality.addEventListener('change',()=>room.setQuality(quality.value));
 $('sound-toggle').addEventListener('click',()=>{muted=!muted;beatAudio.muted=muted;$('sound-toggle').textContent=muted?'Ton: aus':'Ton: an';});
 
 $('penalty-help').textContent=touch?'Tippe auf das Tor, um zu schiessen.':'Klicke ins Tor. Pfeiltasten und Leertaste funktionieren ebenfalls.';
-const goalPlane=new THREE.Plane(new THREE.Vector3(-1,0,0),5.87);
+const goalPlane=new THREE.Plane(new THREE.Vector3(-1,0,0),5.87+FOOTBALL_OFFSET);
 const gravity=9.81;
 let aimZ=0,aimY=1.05,shotReady=true;
-let feedbackTimer:ReturnType<typeof setTimeout>|null=null;
+
 
 function updateAim(){room.football.aim(aimZ,aimY);}
 function aimFromPointer(event:PointerEvent):boolean{
@@ -251,19 +253,19 @@ function aimFromPointer(event:PointerEvent):boolean{
 function startPenalty(){
   penaltyReturn.position.copy(room.camera.position);penaltyReturn.yaw=yaw;penaltyReturn.pitch=pitch;
   state='penalty';keys.clear();touchKeys.clear();document.exitPointerLock?.();hud.hidden=true;$('penalty').hidden=false;
-  room.camera.position.set(1.10,1.65,0);yaw=-Math.PI/2;pitch=-.19;
+  room.camera.position.set(1.10+FOOTBALL_OFFSET,1.65,0);yaw=-Math.PI/2;pitch=-.19;
   room.camera.rotation.set(pitch,yaw,0);room.camera.updateMatrixWorld();
-  if(resetTimer)clearTimeout(resetTimer);if(feedbackTimer)clearTimeout(feedbackTimer);
+  if(resetTimer)clearTimeout(resetTimer);
   gsap.killTweensOf(room.football.ball.position);
   room.football.reset();room.football.marker.visible=true;
   aimZ=0;aimY=1.05;updateAim();flight=null;shotReady=true;
-  $('goal-feedback').hidden=true;$('penalty-status').textContent='Wähle dein Ziel.';
+  $('penalty-status').textContent='Wähle dein Ziel.';
 }
 function closePenalty(){
-  if(resetTimer)clearTimeout(resetTimer);if(feedbackTimer)clearTimeout(feedbackTimer);
+  if(resetTimer)clearTimeout(resetTimer);
   flight=null;gsap.killTweensOf(room.football.ball.position);
   room.football.reset();room.football.marker.visible=false;
-  $('goal-feedback').hidden=true;$('penalty').hidden=true;
+  $('penalty').hidden=true;
   room.camera.position.copy(penaltyReturn.position);yaw=penaltyReturn.yaw;pitch=penaltyReturn.pitch;
   begin();
 }
@@ -278,23 +280,25 @@ function shootPenalty(){
   room.football.marker.visible=false;shotReady=false;
   $('penalty-status').textContent='Der Ball fliegt …';tone(160,.15);
 }
+function outcomeSound(result:'goal'|'saved'|'miss'){
+  if(muted)return;
+  const notes=result==='goal'?[330,440,550]:result==='saved'?[180,130]:[180,145];
+  notes.forEach((frequency,index)=>setTimeout(()=>tone(frequency,result==='goal' ? .16 : .12),index*100));
+}
 function finishShot(result:'goal'|'saved'|'miss'){
   attempts++;
-  const titles={goal:'TOR!',saved:'GEHALTEN',miss:'DANEBEN'};
-  const details={goal:'Starker Schuss!',saved:'Der Torwart hält.',miss:'Knapp vorbei.'};
+  const details={goal:'Tor! Starker Schuss.',saved:'Der Torwart hält.',miss:'Knapp vorbei.'};
+  room.football.celebrate(result,room.football.ball.position.clone());outcomeSound(result);
   if(result==='goal'){
-    goals++;streak++;tone(620,.2);room.football.celebrate();
+    goals++;streak++;
     gsap.to(room.football.ball.position,{x:6.6,y:Math.max(.3,room.football.ball.position.y-.45),duration:.6,ease:'power2.out'});
   }else{
-    streak=0;tone(140,.2);
+    streak=0;
     if(result==='saved')gsap.to(room.football.ball.position,{x:5.1,y:BALL_START.y,duration:.55,ease:'power2.out'});
+    else gsap.to(room.football.ball.position,{x:5.1,y:BALL_START.y,duration:.8,ease:'power2.out'});
   }
   $('penalty-status').textContent=details[result];
   $('score').textContent='TORE '+goals+' / '+attempts+' · SERIE '+streak;
-  const feedback=$('goal-feedback');feedback.hidden=false;feedback.className='goal-feedback '+result;
-  $('feedback-title').textContent=titles[result];$('feedback-detail').textContent=details[result];
-  if(feedbackTimer)clearTimeout(feedbackTimer);
-  feedbackTimer=setTimeout(()=>{feedback.hidden=true;},1700);
   flight=null;
   resetTimer=setTimeout(()=>{
     if(state!=='penalty')return;
@@ -331,7 +335,7 @@ function move(dt: number, time: number) {
   const length = Math.hypot(forward, side);
   const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) / length * dt * 2.7;
   const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) / length * dt * 2.7;
-  const collides = (x: number, z: number) => Math.abs(x) > 6.65 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.65 && z > -2.8 && z < .8) || (x > 5.7 && Math.abs(z) < 1.9);
+  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.9 && Math.abs(z) < 1.9);
   const p = room.camera.position;
   if (!collides(p.x + dx, p.z)) p.x += dx;
   if (!collides(p.x, p.z + dz)) p.z += dz;

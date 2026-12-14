@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+// The pitch keeps its local coordinates while the whole area moves with the narrower room.
+export const FOOTBALL_OFFSET = -.8;
 const GOAL_X = 6.05;
 export const BALL_START = new THREE.Vector3(2.95, .231, 0);
 export const BALL_RADIUS = .18;
@@ -87,7 +89,11 @@ export class FootballArea {
   netTime=0;
   goalLight!:THREE.PointLight;
   arms:{group:THREE.Group;side:number}[]=[];
-  constructor(scene: THREE.Scene) {
+  particles!:THREE.Points;
+  velocities=new Float32Array(90*3);
+  effectAge=0;
+  effectDuration=0;
+  constructor(scene: THREE.Object3D) {
     const frame = new THREE.MeshStandardMaterial({color: 0xe2e7da, roughness: .3, metalness: .55});
     const edge = new THREE.MeshStandardMaterial({color: 0x182b21, roughness: .88});
     const paint = new THREE.MeshStandardMaterial({color: 0xdde7d5, roughness: .92});
@@ -141,6 +147,15 @@ export class FootballArea {
     this.netBase=Float32Array.from((netGeometry.getAttribute('position') as THREE.BufferAttribute).array);
     scene.add(this.net);
     this.goalLight=new THREE.PointLight(0xb7f6a4,0,6,2);this.goalLight.position.set(5.75,1.7,0);scene.add(this.goalLight);
+    const sparkCanvas=document.createElement('canvas');sparkCanvas.width=32;sparkCanvas.height=32;
+    const spark=sparkCanvas.getContext('2d')!,gradient=spark.createRadialGradient(16,16,1,16,16,16);
+    gradient.addColorStop(0,'rgba(255,255,255,1)');gradient.addColorStop(.35,'rgba(255,255,255,.9)');gradient.addColorStop(1,'rgba(255,255,255,0)');
+    spark.fillStyle=gradient;spark.fillRect(0,0,32,32);
+    const sparkGeometry=new THREE.BufferGeometry();
+    sparkGeometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(90*3),3).setUsage(THREE.DynamicDrawUsage));
+    sparkGeometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(90*3),3).setUsage(THREE.DynamicDrawUsage));
+    this.particles=new THREE.Points(sparkGeometry,new THREE.PointsMaterial({map:new THREE.CanvasTexture(sparkCanvas),size:.12,vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+    this.particles.visible=false;scene.add(this.particles);
     // A crouched keeper with connected limbs, gloves and a green kit.
     const shirt=new THREE.MeshStandardMaterial({color:0x176d41,roughness:.78});
     const shorts=new THREE.MeshStandardMaterial({color:0x202725,roughness:.88});
@@ -209,15 +224,6 @@ export class FootballArea {
       tick.position.z=z; this.marker.add(tick);
     }
     this.marker.position.set(5.88,1,0); this.marker.visible=false; scene.add(this.marker);
-    const signCanvas=document.createElement('canvas'); signCanvas.width=1024; signCanvas.height=256;
-    const sign=signCanvas.getContext('2d')!;
-    sign.fillStyle='#10251c'; sign.fillRect(0,0,1024,256);
-    sign.strokeStyle='#728b71'; sign.lineWidth=5; sign.strokeRect(4,4,1016,248);
-    sign.fillStyle='#b1cfac'; sign.font='700 38px system-ui'; sign.fillText('PHILIPPE SAXER   /   01',45,70);
-    sign.fillStyle='#f0f3e8'; sign.font='700 92px system-ui'; sign.fillText('PENALTY CLUB',43,185);
-    const signTexture=new THREE.CanvasTexture(signCanvas); signTexture.colorSpace=THREE.SRGBColorSpace;
-    const signMesh=mesh(new THREE.PlaneGeometry(2.9,.73),new THREE.MeshBasicMaterial({map:signTexture}),6.88,2.75,0);
-    signMesh.rotation.y=-Math.PI/2; signMesh.castShadow=false;
     const stadiumLight = new THREE.SpotLight(0xe6f2d8,35,11,Math.PI/5,.65,1.5);
     stadiumLight.position.set(3.6,4.6,0); stadiumLight.target.position.set(5.8,.6,0);
     scene.add(stadiumLight,stadiumLight.target);
@@ -230,18 +236,51 @@ export class FootballArea {
   pose(dive:number) {
     for(const arm of this.arms)arm.group.rotation.x=-arm.side*dive*.8;
   }
-  celebrate() { this.netEnergy=1;this.netTime=0; }
-  update(dt:number) {
-    if(this.netEnergy<=0)return;
-    this.netTime+=dt;this.netEnergy*=Math.exp(-3.3*dt);
-    const positions=this.net.geometry.getAttribute('position') as THREE.BufferAttribute;
+  celebrate(result:'goal'|'saved'|'miss',impact:THREE.Vector3) {
+    const goal=result==='goal';
+    if(goal){this.netEnergy=1;this.netTime=0;}
+    this.effectAge=0;this.effectDuration=goal?1.8:.65;
+    this.goalLight.color.set(goal?0xacf5a5:result==='saved'?0xcce4ff:0xffd5a0);
+    this.goalLight.position.copy(impact);
+    const positions=this.particles.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const colors=this.particles.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const palette=goal?[0xd8ffc5,0x94ec9c,0xffe7a2]:result==='saved'?[0xd6e9ff,0xffffff]:[0xffd1a0,0xfff0c9];
+    const color=new THREE.Color();
     for(let i=0;i<positions.count;i++){
-      const x=this.netBase[i*3],y=this.netBase[i*3+1],z=this.netBase[i*3+2];
-      const depth=Math.max(0,(x-GOAL_X)/.69);
-      positions.setX(i,x+Math.sin(this.netTime*26-y*3+z*4)*.09*this.netEnergy*depth);
+      const x=goal?GOAL_X-.05:impact.x,y=goal ? .5+Math.random()*1.3 : impact.y,z=goal?(Math.random()-.5)*2.5:impact.z;
+      positions.setXYZ(i,x,y,z);color.set(palette[i%palette.length]);colors.setXYZ(i,color.r,color.g,color.b);
+      this.velocities[i*3]=-(goal?1.1:0.6)-Math.random()*(goal?2.2:.7);
+      this.velocities[i*3+1]=(goal ? .7 : .2)+Math.random()*(goal?2.2:1);
+      this.velocities[i*3+2]=(Math.random()-.5)*(goal?3:1.2);
     }
-    positions.needsUpdate=true;this.goalLight.intensity=14*this.netEnergy;
-    if(this.netEnergy<.01){this.netEnergy=0;this.goalLight.intensity=0;}
+    positions.needsUpdate=true;colors.needsUpdate=true;
+    this.particles.visible=true;
+  }
+  update(dt:number) {
+    if(this.netEnergy>0){
+      this.netTime+=dt;this.netEnergy*=Math.exp(-3.3*dt);
+      const net=this.net.geometry.getAttribute('position') as THREE.BufferAttribute;
+      for(let i=0;i<net.count;i++){
+        const x=this.netBase[i*3],y=this.netBase[i*3+1],z=this.netBase[i*3+2];
+        const depth=Math.max(0,(x-GOAL_X)/.69);
+        net.setX(i,x+Math.sin(this.netTime*26-y*3+z*4)*.09*this.netEnergy*depth);
+      }
+      net.needsUpdate=true;
+      if(this.netEnergy<.01)this.netEnergy=0;
+    }
+    if(!this.particles.visible)return;
+    this.effectAge+=dt;
+    const life=Math.max(0,1-this.effectAge/this.effectDuration);
+    const points=this.particles.geometry.getAttribute('position') as THREE.BufferAttribute;
+    for(let i=0;i<points.count;i++){
+      this.velocities[i*3+1]-=4.2*dt;
+      points.setXYZ(i,points.getX(i)+this.velocities[i*3]*dt,
+        points.getY(i)+this.velocities[i*3+1]*dt,points.getZ(i)+this.velocities[i*3+2]*dt);
+    }
+    points.needsUpdate=true;
+    (this.particles.material as THREE.PointsMaterial).opacity=life*.9;
+    this.goalLight.intensity=life*(this.effectDuration>1?16:7);
+    if(life<=0){this.particles.visible=false;this.goalLight.intensity=0;}
   }
   aim(horizontal:number, vertical:number) {
     this.marker.position.set(5.87,vertical,horizontal);

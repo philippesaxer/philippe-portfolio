@@ -49,7 +49,7 @@ export async function loadWorldModels(room: Room, progress: (value: number) => v
           if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; }
         });
         if (kind === 'room') {
-          fitToBounds(model,new THREE.Vector3(13.8,5,12.8));
+          fitToBounds(model,new THREE.Vector3(12.2,5,12.8));
           room.scene.add(model); room.roomShell.visible = false;
         } else if (kind === 'desk') {
           fitToBounds(model,new THREE.Vector3(4.5,1.8,2.8));
