@@ -129,7 +129,7 @@ function tweenView(to:{position:THREE.Vector3;yaw:number;pitch:number;fov:number
 function stationTarget(which:'beats'|'board'){
   const horizontal=2*Math.tan(55*Math.PI/360)*room.camera.aspect*(touch?.9:.78);
   const beatDistance=Math.max(1.45,1.65/horizontal);
-  const boardDistance=Math.max(2.0,2.45/horizontal);
+  const boardDistance=Math.max(2.0,2.45/horizontal*(touch?.75:1));
   return which==='beats'
     ?{position:new THREE.Vector3(-4.819+beatDistance,1.88,0),yaw:Math.PI/2,pitch:0,fov:55}
     :{position:new THREE.Vector3(0,2.2,6.099-boardDistance),yaw:Math.PI,pitch:0,fov:55};

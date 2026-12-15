@@ -120,6 +120,9 @@ export class BeatStation {
 
 type Project = ActiveProject;
 const currentProjects=activeProjects;
+
+// The notes are separate pieces of paper sitting in front of the board.
+type BoardNote = { group:THREE.Group; body:THREE.Mesh; canvas:HTMLCanvasElement; texture:THREE.CanvasTexture };
 export class ProjectBoard {
   mobile=matchMedia('(pointer: coarse)').matches;
   view:ReturnType<typeof display>;
@@ -127,9 +130,14 @@ export class ProjectBoard {
   local:Project[]=[];
   editing=false;
   page=0;
+  notes:BoardNote[]=[];
+  noteLayer=new THREE.Group();
+  get pageSize(){return this.mobile?1:3;}
   constructor(scene:THREE.Scene,private input:HTMLInputElement) {
     this.view=display(scene,2.45,1.38,new THREE.Vector3(0,2.2,6.16),Math.PI);
     this.view.frame.material=new THREE.MeshStandardMaterial({color:0x72816f,roughness:.75,metalness:.2});
+    this.noteLayer.position.set(0,2.2,6.097);this.noteLayer.rotation.y=Math.PI;scene.add(this.noteLayer);
+    for(let i=0;i<3;i++)this.notes.push(this.makeNote());
     try {
       const stored=JSON.parse(localStorage.getItem('world-project-notes')||'[]');
       if(Array.isArray(stored))this.local=stored.filter((x:any)=>typeof x?.title==='string').slice(0,20);
@@ -140,83 +148,104 @@ export class ProjectBoard {
       event.stopPropagation();
       if(event.key==='Enter'){
         event.preventDefault();const title=input.value.trim().slice(0,60);
-        if(title){this.local.push({title,detail:'Lokale Notiz auf diesem Gerät'});this.save();this.page=Math.floor((currentProjects.length+this.local.length-1)/(this.mobile?1:3));}
+        if(title){this.local.push({title,detail:'Lokale Notiz auf diesem Gerät',tag:'LOKALE NOTIZ'});this.save();this.page=Math.floor((currentProjects.length+this.local.length-1)/this.pageSize);}
         this.editing=false;input.value='';input.blur();this.draw();
       }else if(event.key==='Escape'){event.preventDefault();this.editing=false;input.value='';input.blur();this.draw();}
     });
     this.draw();
   }
+  makeNote():BoardNote {
+    const group=new THREE.Group();this.noteLayer.add(group);
+    const body=new THREE.Mesh(new RoundedBoxGeometry(1,1,.025,3,.012),new THREE.MeshStandardMaterial({color:0xb9caa8,roughness:.95}));
+    body.position.z=.014;body.castShadow=true;body.receiveShadow=true;group.add(body);
+    const canvas=document.createElement('canvas');
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(.985,.985),new THREE.MeshBasicMaterial({map:texture,toneMapped:false}));
+    face.position.z=.027;group.add(face);
+    const pin=new THREE.Mesh(new THREE.SphereGeometry(.018,16,12),new THREE.MeshStandardMaterial({color:0x526e58,metalness:.4,roughness:.4}));
+    pin.position.set(0,.456,.045);pin.scale.set(1,.85,.65);pin.castShadow=true;group.add(pin);
+    return {group,body,canvas,texture};
+  }
   save(){try{localStorage.setItem('world-project-notes',JSON.stringify(this.local));}catch{/* The board remains usable without storage. */}}
   beginEdit(){this.editing=true;this.input.value='';this.draw();this.input.focus();}
-  draw() {
-    if(this.mobile){this.drawMobile();return;}
-    const {ctx,texture}=this.view;
-    ctx.fillStyle='#96a892';ctx.fillRect(0,0,W,H);
-    panel(ctx,55,50,W-110,H-100,'#bbcbb5',35);
-    label(ctx,'PHILIPPE SAXER / WORK IN PROGRESS',115,145,39,'#52715a','700');
-    label(ctx,'Aktuelle Projekte',115,275,108,'#1a3525','700');
-    label(ctx,'IDEEN, DIE GERADE WACHSEN',118,340,32,'#708775','700');
-    const items=[...currentProjects,...this.local];
-    const pages=Math.max(1,Math.ceil(items.length/3));this.page=Math.min(this.page,pages-1);
-    for(const [i,item] of items.slice(this.page*3,this.page*3+3).entries()){
-      const y=390+i*160;
-      panel(ctx,110,y,1828,135,i%2?'#a9bfa6':'#aec3aa',25);
-      panel(ctx,135,y+25,18,85,'#86ad83',7);
-      label(ctx,clipped(item.title,45),180,y+55,51,'#1b3726','700');
-      label(ctx,clipped(item.detail||'In Arbeit',65),180,y+105,34,'#52705a');
-      label(ctx,i+this.page*3<currentProjects.length?'IN ARBEIT':'LOKAL',1700,y+72,29,'#557b5c','700');
+  wrap(ctx:CanvasRenderingContext2D,text:string,x:number,y:number,width:number,lineHeight:number,maxLines:number) {
+    const words=text.split(/\s+/);let line='',row=0;
+    for(const word of words){
+      const next=line?line+' '+word:word;
+      if(line&&ctx.measureText(next).width>width){
+        ctx.fillText(line,x,y+row*lineHeight);row++;line=word;
+        if(row===maxLines)return;
+      }else line=next;
     }
-    if(this.editing){
-      panel(ctx,110,900,1828,95,'#9fb99d',24);
-      label(ctx,clipped(this.input.value||'Projektnotiz eingeben und Enter drücken',55),145,961,42,'#203b28','600');
-    }else{
-      button(ctx,'+ LOKALE NOTIZ',110,900,570,95,true);
-      button(ctx,'VORHERIGE',710,900,365,95);
-      button(ctx,'NÄCHSTE',1095,900,340,95);
-      button(ctx,'LETZTE LÖSCHEN',1455,900,485,95);
-    }
-    label(ctx,'NOTIZEN BLEIBEN NUR IN DIESEM BROWSER  /  SEITE '+(this.page+1)+' VON '+pages,115,1065,28,'#6b8270','700');
-    this.hits=this.editing?[]:[
-      {x:110,y:900,w:570,h:95,action:()=>this.beginEdit()},
-      {x:710,y:900,w:365,h:95,action:()=>{this.page=Math.max(0,this.page-1);this.draw();}},
-      {x:1095,y:900,w:340,h:95,action:()=>{this.page=Math.min(pages-1,this.page+1);this.draw();}},
-      {x:1455,y:900,w:485,h:95,action:()=>{if(this.local.length){this.local.pop();this.save();this.draw();}}}
-    ];
+    if(line&&row<maxLines)ctx.fillText(line,x,y+row*lineHeight);
+  }
+  renderNote(note:BoardNote,item:Project,index:number,x:number,y:number,w:number,h:number) {
+    const {group,body,canvas,texture}=note;
+    group.visible=true;
+    group.position.set((x+w/2-W/2)*2.45/W,(H/2-y-h/2)*1.38/H,0);
+    group.scale.set(w*2.45/W,h*1.38/H,1);
+    const backgrounds=['#c1cda9','#d6c9a5','#aebfaf'];
+    const color=backgrounds[index%backgrounds.length];
+    (body.material as THREE.MeshStandardMaterial).color.set(color);
+    canvas.width=this.mobile?1600:560;canvas.height=this.mobile?450:550;
+    const c=canvas.getContext('2d')!;
+    c.fillStyle=color;c.fillRect(0,0,canvas.width,canvas.height);
+    const pad=this.mobile?70:42;
+    c.fillStyle='#526b52';c.font='700 '+(this.mobile?54:25)+'px system-ui';
+    c.fillText(item.tag||'LOKALE NOTIZ',pad,this.mobile?82:80);
+    c.fillStyle='#20372b';c.font='700 '+(this.mobile?104:62)+'px system-ui';
+    this.wrap(c,item.title,pad,this.mobile?195:165,canvas.width-pad*2,this.mobile?100:74,2);
+    c.fillStyle='#3b5442';c.font='500 '+(this.mobile?70:42)+'px system-ui';
+    this.wrap(c,item.detail||'In Arbeit',pad,this.mobile?300:310,canvas.width-pad*2,this.mobile?84:58,this.mobile?2:3);
     texture.needsUpdate=true;
   }
-  drawMobile(){
+  draw() {
     const {ctx,texture}=this.view;
-    ctx.fillStyle='#96a892';ctx.fillRect(0,0,W,H);panel(ctx,45,40,W-90,H-80,'#bbcbb5',35);
-    label(ctx,'PHILIPPE SAXER / WORK IN PROGRESS',110,135,52,'#52715a','700');
-    label(ctx,'Aktuelle Projekte',110,275,132,'#1a3525','700');
-    label(ctx,'IDEEN, DIE GERADE WACHSEN',115,345,48,'#708775','700');
-    const items=[...currentProjects,...this.local],pages=Math.max(1,items.length);
-    this.page=Math.min(this.page,pages-1);
-    const item=items[this.page];
-    if(item){
-      panel(ctx,105,395,1838,250,'#aec3aa',26);
-      panel(ctx,135,425,20,190,'#86ad83',7);
-      label(ctx,clipped(item.title,26),185,490,83,'#1b3726','700');
-      label(ctx,clipped(item.detail||'In Arbeit',35),185,570,62,'#52705a');
-      label(ctx,this.page<currentProjects.length?'IN ARBEIT':'LOKAL',185,620,46,'#557b5c','700');
-    }
-    if(this.editing){
-      panel(ctx,105,700,1838,135,'#9fb99d',24);
-      label(ctx,clipped(this.input.value||'Text eingeben und Enter drücken',30),145,787,70,'#203b28','600');
+    ctx.fillStyle='#344a3b';ctx.fillRect(0,0,W,H);
+    panel(ctx,45,40,W-90,H-80,'#6f8570',30);
+    ctx.fillStyle='#839680';ctx.fillRect(65,60,W-130,H-120);
+    const mobile=this.mobile;
+    label(ctx,'PHILIPPE SAXER / WORK IN PROGRESS',mobile?270:115,140,mobile?48:38,'#d3dfc9','700');
+    label(ctx,'Aktuelle Projekte',mobile?270:115,mobile?270:250,mobile?116:96,'#172d20','700');
+    label(ctx,'IDEEN, DIE GERADE WACHSEN',mobile?275:120,mobile?335:310,mobile?42:30,'#d2dfc7','700');
+    const items=[...currentProjects,...this.local];
+    const pages=Math.max(1,Math.ceil(items.length/this.pageSize));this.page=Math.min(this.page,pages-1);
+    const shown=items.slice(this.page*this.pageSize,(this.page+1)*this.pageSize);
+    for(const note of this.notes)note.group.visible=false;
+    if(mobile){
+      if(shown[0])this.renderNote(this.notes[0],shown[0],this.page,260,370,1528,420);
     }else{
-      button(ctx,'+ NOTIZ',105,700,850,135,true,74);
-      button(ctx,'LÖSCHEN',980,700,840,135,false,74);
-      button(ctx,'VORHERIG',105,855,600,125,false,65);
-      label(ctx,(this.page+1)+' / '+pages,860,938,66,'#52715a','700');
-      button(ctx,'WEITER',1280,855,540,125,false,65);
+      for(const [i,item] of shown.entries())this.renderNote(this.notes[i],item,this.page*3+i,110+i*615,350,580,490);
     }
-    label(ctx,'NOTIZEN BLEIBEN IN DIESEM BROWSER',110,1080,45,'#6b8270','700');
-    this.hits=this.editing?[]:[
-      {x:105,y:700,w:850,h:135,action:()=>this.beginEdit()},
-      {x:980,y:700,w:840,h:135,action:()=>{if(this.local.length){this.local.pop();this.save();this.draw();}}},
-      {x:105,y:855,w:600,h:125,action:()=>{this.page=Math.max(0,this.page-1);this.draw();}},
-      {x:1280,y:855,w:540,h:125,action:()=>{this.page=Math.min(pages-1,this.page+1);this.draw();}}
-    ];
+    const y=mobile?800:890;
+    if(this.editing){
+      panel(ctx,mobile?270:110,y,mobile?1508:1828,mobile?125:100,'#b4c6ab',20);
+      label(ctx,clipped(this.input.value||'Projektnotiz eingeben und Enter drücken',mobile?38:55),mobile?300:145,y+(mobile?80:65),mobile?58:40,'#203b28','600');
+      this.hits=[];
+    }else if(mobile){
+      button(ctx,'+ NOTIZ',270,y,400,115,true,50);
+      button(ctx,'LÖSCHEN',690,y,360,115,false,46);
+      button(ctx,'ZURÜCK',1070,y,330,115,false,46);
+      button(ctx,'WEITER',1420,y,355,115,false,46);
+      this.hits=[
+        {x:270,y,w:400,h:115,action:()=>this.beginEdit()},
+        {x:690,y,w:360,h:115,action:()=>{if(this.local.length){this.local.pop();this.save();this.draw();}}},
+        {x:1070,y,w:330,h:115,action:()=>{this.page=Math.max(0,this.page-1);this.draw();}},
+        {x:1420,y,w:355,h:115,action:()=>{this.page=Math.min(pages-1,this.page+1);this.draw();}}
+      ];
+    }else{
+      button(ctx,'+ LOKALE NOTIZ',110,y,555,100,true,41);
+      button(ctx,'VORHERIGE',690,y,380,100,false,40);
+      button(ctx,'NÄCHSTE',1095,y,360,100,false,40);
+      button(ctx,'LETZTE LÖSCHEN',1480,y,455,100,false,38);
+      this.hits=[
+        {x:110,y,w:555,h:100,action:()=>this.beginEdit()},
+        {x:690,y,w:380,h:100,action:()=>{this.page=Math.max(0,this.page-1);this.draw();}},
+        {x:1095,y,w:360,h:100,action:()=>{this.page=Math.min(pages-1,this.page+1);this.draw();}},
+        {x:1480,y,w:455,h:100,action:()=>{if(this.local.length){this.local.pop();this.save();this.draw();}}}
+      ];
+    }
+    label(ctx,'NOTIZEN BLEIBEN NUR IN DIESEM BROWSER  /  SEITE '+(this.page+1)+' VON '+pages,mobile?270:115,1065,mobile?36:28,'#d2dfc7','700');
     texture.needsUpdate=true;
   }
   click(uv:THREE.Vector2){const b=this.hits.find(h=>inside(uv.x*W,(1-uv.y)*H,h));b?.action();return !!b;}

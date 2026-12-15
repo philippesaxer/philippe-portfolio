@@ -1,5 +1,7 @@
-// Public projects in progress. Add entries here when a project is ready to show.
-export interface ActiveProject { title:string; detail:string }
+// Public projects in progress.
+export interface ActiveProject { title:string; detail:string; tag?:string }
 export const activeProjects:ActiveProject[]=[
-  {title:'Interaktive 3D-Welt',detail:'Raum, Steuerung und Stationen im Aufbau'}
+  {title:'Meine 3D-Welt',detail:'Ein interaktiver Raum für Portfolio, Musik und Fussball.',tag:'INTERAKTIVES PORTFOLIO'},
+  {title:'MyStudy',detail:'Digitale Hilfetickets und Kommunikation im Unterricht.',tag:'FRONTEND & DESIGN'},
+  {title:'Srce za bližnje',detail:'Einsatzzeiten für Freiwillige einfach erfassen.',tag:'FREIWILLIGEN-APP'}
 ];
