@@ -37,7 +37,7 @@ let resetTimer:ReturnType<typeof setTimeout>|null=null;
 const penaltyReturn={position:new THREE.Vector3(),yaw:0,pitch:0};
 let audioContext:AudioContext|null=null;
 
-void loadWorldModels(room,value=>{loadProgress=value;}).then(()=>{
+void Promise.all([loadWorldModels(room,value=>{loadProgress=value;}),room.decorReady]).then(()=>{
   assetsReady=true;
   if(waitingForAssets)showWelcome();
 }).catch(error=>{
@@ -335,7 +335,7 @@ function move(dt: number, time: number) {
   const length = Math.hypot(forward, side);
   const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) / length * dt * 2.7;
   const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) / length * dt * 2.7;
-  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.9 && Math.abs(z) < 1.9);
+  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.9 && Math.abs(z) < 1.9) || (x < -5.0 && z > 2.8 && z < 5.25) || (x > 2.35 && x < 4.75 && z > 5.05) || Math.hypot(x - 5.5, z + 4.6) < .62 || Math.hypot(x + 5.5, z + 4.75) < .56;
   const p = room.camera.position;
   if (!collides(p.x + dx, p.z)) p.x += dx;
   if (!collides(p.x, p.z + dz)) p.z += dz;

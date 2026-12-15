@@ -8,6 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { addWorkspaceAssets } from '../../workspace-assets.js';
 import { FootballArea, FOOTBALL_OFFSET } from './football';
 import { floorMaterial } from './materials';
+import { addDecor } from './decor';
 import { BeatStation, ProjectBoard } from './stations';
 
 export class Room {
@@ -21,6 +22,7 @@ export class Room {
   beats: BeatStation;
   board: ProjectBoard;
 
+  decorReady: Promise<void>;
   quality = 'high';
   focusMode = false;
   constructor(canvas: HTMLCanvasElement) {
@@ -125,6 +127,7 @@ export class Room {
     this.board = new ProjectBoard(this.scene,document.querySelector('#project-input') as HTMLInputElement);
     const pitch=new THREE.Group();pitch.position.x=FOOTBALL_OFFSET;this.scene.add(pitch);
     this.football = new FootballArea(pitch);
+    this.decorReady = addDecor(this.scene);
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .16, .5, .9));
