@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { addWovenRug, upgradeFurnishings } from './furnishings';
 
 // Furnish the edges of the room, leaving the stations and central paths open.
 export function addDecor(scene: THREE.Scene): Promise<void> {
@@ -12,14 +13,7 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
     mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
   };
 
-  // A low woven rug connects the furniture without obstructing movement.
-  const rug = new THREE.Group(); rug.position.set(-.35, 0, 2.5); scene.add(rug);
-  const rugBase = new THREE.MeshStandardMaterial({ color: 0x526b50, roughness: 1 });
-  const rugEdge = new THREE.MeshStandardMaterial({ color: 0x9dab8a, roughness: 1 });
-  box(rug, 3.45, .018, 2.9, rugBase, 0, .009, 0, .025);
-  for (const z of [-1.32, 1.32]) box(rug, 3.16, .003, .025, rugEdge, 0, .0195, z);
-  for (const x of [-1.58, 1.58]) box(rug, .025, .003, 2.65, rugEdge, x, .0195, 0);
-  for (const x of [-.8, 0, .8]) box(rug, .012, .003, 2.45, rugEdge, x, .0195, 0);
+  addWovenRug(scene);
 
   // A bookshelf against the left wall; books sit directly on each shelf.
   const shelf = new THREE.Group(); shelf.position.set(-5.68, 0, 4.05); scene.add(shelf);
@@ -65,9 +59,10 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(.012, .018, .45, 8), darkWood);
       stem.position.set(Math.cos(angle) * .06, .68, Math.sin(angle) * .06); group.add(stem);
     }
+    return group;
   };
-  plant(5.5, -4.6, 1.12);
-  plant(-5.5, -4.75, .95);
+  const plants = [plant(5.5, -4.6, 1.12), plant(-5.5, -4.75, .95)];
+  const furnishingsReady = upgradeFurnishings(scene, { shelf, bench, plants });
 
   // Football gallery on the wall next to the goal, facing into the room.
   const gallery = new THREE.Group(); gallery.position.set(6.055, 0, 3.45); gallery.rotation.y = -Math.PI / 2; scene.add(gallery);
@@ -99,5 +94,5 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   labelMesh.position.set(0, 1.24, .038); gallery.add(labelMesh);
   const pictureLight = new THREE.PointLight(0xffe7c5, 8, 5, 2); pictureLight.position.set(4.65, 2.8, 3.45); scene.add(pictureLight);
 
-  return Promise.all(photoLoads).then(() => undefined);
+  return Promise.all([...photoLoads, furnishingsReady]).then(() => undefined);
 }

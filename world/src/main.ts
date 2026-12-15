@@ -224,6 +224,7 @@ function interact(){
     const destination=new URL('/',location.origin);destination.searchParams.set('mode','game');
     gsap.to(room.camera.position,{x:-.25,y:1.95,z:-4.75,duration:reduced?0:1.15,ease:'power2.inOut',onComplete:()=>{location.href=destination.href;}});
   }else if(nearest==='penalty')startPenalty();
+  else if(nearest==='beats')location.href='/beatmanager/';
   else enterStation(nearest);
 }
 const quality=$<HTMLSelectElement>('quality');
