@@ -1,64 +1,30 @@
 <!doctype html>
 <html lang="de-CH">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101a14">
-  <title>Beat Studio | Philippe Saxer</title>
-  <meta name="description" content="Sechs Beats von Philippe Saxer – entdecke das interaktive 3D-Studio.">
-  <link rel="icon" type="image/png" href="/favicon-48.png">
-  <link rel="stylesheet" href="/beatmanager/studio.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a14"><title>Beat Studio | Philippe Saxer</title>
+  <meta name="description" content="Entdecke sechs Beats von Philippe Saxer in einem interaktiven 3D-Musikstudio.">
+  <link rel="icon" type="image/png" href="/favicon-48.png"><link rel="stylesheet" href="/beatmanager/studio.css">
 </head>
 <body>
-  <canvas id="studio-canvas" aria-label="Interaktives 3D-Musikstudio mit Laptop, MIDI-Keyboard und Lautsprechern"></canvas>
-  <div class="scene-shade" aria-hidden="true"></div>
-  <header class="site-header">
-    <a class="brand" href="/" aria-label="Philippe Saxer – zum Portfolio"><span>PS</span><span>PHILIPPE SAXER<br><small>BEAT STUDIO</small></span></a>
-    <nav aria-label="Navigation"><a href="/world/">Zum Raum</a><a href="/">Portfolio <span aria-hidden="true">↗</span></a></nav>
-  </header>
-  <main>
-    <section class="stage hero" id="start">
-      <div class="copy hero-copy">
-        <p class="eyebrow"><span></span> PHILIPPE SAXER / SOUND</p>
-        <h1>Meine Beats<span>.</span><br><em>Meine Welt.</em></h1>
-        <p class="lead">Sechs eigene Beats, ein kleines Studio und ganz viel Raum für Ideen. Hör rein und entdecke meinen Sound.</p>
-        <a class="primary" href="#beats">Beats entdecken <span aria-hidden="true">↗</span></a>
-      </div>
-      <div class="scroll-cue" aria-hidden="true"><span class="scroll-line"></span>SCROLLEN & ENTDECKEN</div>
-      <span class="stage-number" aria-hidden="true">01 / 03</span>
-    </section>
-    <section class="stage studio-stage" id="studio">
-      <div class="copy studio-copy">
-        <p class="eyebrow"><span></span> INSIDE THE STUDIO</p>
-        <h2>Aus einer Idee<br><em>wird ein Beat.</em></h2>
-        <p class="lead">Laptop, Keyboard und Lautsprecher: Hier kommen meine musikalischen Ideen zusammen. Starte einen Beat und bring das Studio zum Leben.</p>
-        <a class="text-link" href="#beats">Die sechs Beats ansehen <span aria-hidden="true">↓</span></a>
-      </div>
-      <span class="stage-number" aria-hidden="true">02 / 03</span>
-    </section>
-    <section class="stage beats-stage" id="beats">
-      <div class="track-panel">
-        <p class="eyebrow"><span></span> ORIGINAL BEATS / 01—06</p>
-        <h2>Hör <em>rein.</em></h2>
-        <p class="track-intro">Wähle einen Beat und lass die Musik sprechen.</p>
-        <div id="track-list" class="track-list" aria-label="Meine sechs Beats"></div>
-        <p class="track-tip">Tipp: Auch das Keyboard und der Laptop reagieren auf einen Klick.</p>
-      </div>
-      <span class="stage-number" aria-hidden="true">03 / 03</span>
-    </section>
+  <canvas id="studio-canvas" aria-label="Interaktives 3D-Studio mit Laptop, Keyboard und Lautsprechern"></canvas>
+  <header class="studio-header"><a class="brand" href="/">PHILIPPE SAXER <span>/ BEAT STUDIO</span></a><nav aria-label="Navigation"><a href="/world/">Zum Raum</a><a href="/">Portfolio</a></nav></header>
+  <nav class="scene-nav" aria-label="Studio-Stationen"><div class="rail" aria-hidden="true"><span id="rail-progress"></span></div><a href="#laptop" data-stop="0">Laptop</a><a href="#keyboard" data-stop="1">Keyboard</a><a href="#boxen" data-stop="2">Boxen</a></nav>
+  <main id="journey" aria-label="3D-Beatstudio">
+    <section id="laptop" class="stage"><h1 class="sr-only">Meine Beats – am Laptop auswählen und abspielen</h1></section>
+    <section id="keyboard" class="stage"><h2 class="sr-only">MIDI-Keyboard – Tasten auswählen</h2></section>
+    <section id="boxen" class="stage"><h2 class="sr-only">Lautsprecher und animierte Noten</h2></section>
   </main>
-  <div class="player" aria-label="Beat-Player">
-    <div class="player-info"><span class="player-label">JETZT AUSGEWÄHLT</span><strong id="current-track">Momentum</strong><span id="track-index">01 / 06</span></div>
-    <div class="transport">
-      <button id="previous" type="button" class="icon-button" aria-label="Vorheriger Beat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
-      <button id="play" type="button" class="play-button" aria-label="Beat abspielen"><svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
-      <button id="next" type="button" class="icon-button" aria-label="Nächster Beat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
-    </div>
-    <div class="seek"><span id="elapsed">0:00</span><input id="progress" type="range" min="0" max="1000" value="0" aria-label="Position im Beat"><span id="duration">0:00</span></div>
-    <label class="volume"><span>TON</span><input id="volume" type="range" min="0" max="100" value="80" aria-label="Lautstärke"></label>
+  <div class="hint" aria-hidden="true">SCROLLEN ZUM ENTDECKEN <span>↓</span></div>
+  <div class="accessible-controls" aria-label="Beat-Player">
+    <div id="accessible-tracks"></div>
+    <button id="previous" type="button">Vorheriger Beat</button><button id="play" type="button">Beat abspielen</button><button id="next" type="button">Nächster Beat</button>
+    <label>Position <input id="progress" type="range" min="0" max="1000" value="0"></label>
+    <label>Lautstärke <input id="volume" type="range" min="0" max="100" value="80"></label>
   </div>
   <p id="player-status" class="sr-only" role="status" aria-live="polite"></p>
   <audio id="audio" preload="metadata"></audio>
+  <noscript><p>JavaScript ist für das Beat-Studio erforderlich.</p></noscript>
   <script type="module" src="/beatmanager/studio.ts"></script>
 </body>
 </html>

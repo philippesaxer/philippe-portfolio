@@ -42,7 +42,7 @@ function fit(source:THREE.Object3D,position:THREE.Vector3,target:THREE.Vector3,r
 }
 
 function addBooks(scene:THREE.Scene,scale:number) {
-  const group=new THREE.Group();group.position.set(-5.68,0,4.05);scene.add(group);
+  const group=new THREE.Group();group.position.set(-5.62,0,4.05);group.scale.setScalar(scale/(2.43/2.0634419918060303));scene.add(group);
   const colors=[0x435c4e,0x936e58,0x9b8d72,0x586f72,0x81564a,0xb3a07c,0x4f6152];
   const covers=colors.map(color=>new THREE.MeshStandardMaterial({color,roughness:.88}));
   const paper=new THREE.MeshStandardMaterial({color:0xd3c8ae,roughness:1});
@@ -60,7 +60,7 @@ function addBooks(scene:THREE.Scene,scale:number) {
     const count=row===3?7:9;
     for(let i=0;i<count;i++){
       const width=.085+(i%3)*.009,height=.19+((i*3+row)%4)*.025,depth=.22+(i%2)*.025;
-      const z=-.64+i*.125+(row%2)*.07,y=levels[row]*scale+.005;
+      const z=-.64+i*.125+(row%2)*.07,y=levels[row]*(2.43/2.0634419918060303)+.005;
       const book=new THREE.Group();book.position.set(.035,y,z);
       const color=covers[(i+row*2)%covers.length];
       geom(depth,height-.012,width-.012,paper,0,height/2,0,book);
@@ -71,7 +71,7 @@ function addBooks(scene:THREE.Scene,scale:number) {
   }
   // Low stacks make the lowest shelf feel lived in; every book rests on the one below it.
   for(let stack=0;stack<2;stack++)for(let i=0;i<3;i++){
-    const y=.11*scale+.004+i*.047,z=stack===0?-.37:.35;
+    const y=.11*(2.43/2.0634419918060303)+.004+i*.047,z=stack===0?-.37:.35;
     geom(.27,.043,.32,covers[(stack*3+i+2)%covers.length],.02,y+.0215,z,group);
     geom(.245,.028,.29,paper,.025,y+.0215,z,group);
   }
@@ -98,16 +98,16 @@ function contactShadow(scene:THREE.Scene,x:number,z:number,w:number,d:number,opa
 export function upgradeFurnishings(scene:THREE.Scene,fallback:Models):Promise<void> {
   const load=(name:string)=>loader.loadAsync('/world-assets/models/'+name+'/'+name+'.gltf');
   const shelfTask=load('wooden_bookshelf_worn').then(gltf=>{
-    const {model,scale}=fit(gltf.scene,new THREE.Vector3(-5.68,0,4.05),new THREE.Vector3(.74,2.43,1.9),-Math.PI/2);
+    const {model,scale}=fit(gltf.scene,new THREE.Vector3(-5.62,0,4.05),new THREE.Vector3(.88,3.0,2.05),-Math.PI/2);
     scene.add(model);addBooks(scene,scale);fallback.shelf.visible=false;
     return load('potted_plant_04').then(plant=>{
-      const little=fit(plant.scene,new THREE.Vector3(-5.68,2.43,4.05),new THREE.Vector3(.29,.33,.29),.4);
+      const little=fit(plant.scene,new THREE.Vector3(-5.62,3.0,4.05),new THREE.Vector3(.29,.33,.29),.4);
       scene.add(little.model);
     });
   });
   const sofaTask=load('Sofa_01').then(gltf=>{
-    const {model}=fit(gltf.scene,new THREE.Vector3(3.55,0,5.65),new THREE.Vector3(1.85,1.05,.82),Math.PI);
-    contactShadow(scene,3.55,5.65,1.9,.75,.45);
+    const {model}=fit(gltf.scene,new THREE.Vector3(3.55,0,5.65),new THREE.Vector3(2.4,1.35,1.03),Math.PI);
+    contactShadow(scene,3.55,5.65,2.5,1.0,.45);
     scene.add(model);fallback.bench.visible=false;
   });
   const plantTask=load('potted_plant_02').then(gltf=>{

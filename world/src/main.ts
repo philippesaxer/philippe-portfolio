@@ -15,13 +15,14 @@ const query=new URLSearchParams(location.search);
 const touch=matchMedia('(pointer: coarse)').matches;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const routePart=location.pathname.split('/').filter(Boolean).pop();
+if(routePart==='beats')location.replace('/beatmanager/');
 const directStation: 'penalty'|'beats'|'board'|null =
   (routePart==='football'||routePart==='fussball')?'penalty':(routePart==='beats'||routePart==='beatmanager')?'beats':(routePart==='projects'||routePart==='whiteboard')?'board':null;
 let room:Room;
 try { room=new Room(canvas); } catch(error) { console.error(error);intro.hidden=true;$('error').hidden=false;throw error; }
 room.camera.position.set(0,1.65,query.get('spawn')==='desk'||directStation?-.3:2.8);
 room.camera.rotation.order='YXZ';
-type State='intro'|'welcome'|'playing'|'panel'|'penalty'|'station'|'transition';
+type State='intro'|'welcome'|'playing'|'panel'|'penalty'|'station'|'seated'|'transition';
 let state:State='intro', assetsReady=false, waitingForAssets=false, loadProgress=0;
 const useIntro=!directStation&&query.get('spawn')!=='desk'&&!reduced;
 const fall=useIntro?new FallScene():null;
@@ -29,6 +30,7 @@ let introTime=0,introProgress=0,firstEntry=true;
 let yaw=0,pitch=0,nearest:StationId|null=null,muted=false;
 let activeStation:'beats'|'board'|null=null;
 const stationReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
+const sofaReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
 const keys=new Set<string>(),touchKeys=new Set<string>();
 const clock=new THREE.Clock(),raycaster=new THREE.Raycaster();
 let lastStep=0,goals=0,attempts=0,streak=0;
@@ -161,6 +163,7 @@ $('board-add-action').addEventListener('click',()=>room.board.beginEdit());
 
 let lastTouch:{x:number;y:number}|null=null;
 canvas.addEventListener('pointerdown',event=>{
+  if(state==='seated'){lastTouch={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);return;}
   if(state==='station'){event.preventDefault();stationHit(event);return;}
   if(state==='penalty'){event.preventDefault();if(!flight&&aimFromPointer(event))shootPenalty();return;}
   if(state!=='playing')return;
@@ -168,6 +171,7 @@ canvas.addEventListener('pointerdown',event=>{
   else if(document.pointerLockElement===canvas)interact();else lockPointer();
 });
 canvas.addEventListener('pointermove',event=>{
+  if(state==='seated'&&lastTouch){yaw-=(event.clientX-lastTouch.x)*.006;pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006,-1.0,1.0);lastTouch={x:event.clientX,y:event.clientY};return;}
   if(state==='penalty'&&!touch&&!flight){aimFromPointer(event);return;}
   if(!touch||!lastTouch||state!=='playing')return;
   yaw-=(event.clientX-lastTouch.x)*.006;
@@ -181,6 +185,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button=>{
   for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,()=>touchKeys.delete(key));
 });
 window.addEventListener('keydown',event=>{
+  if(state==='seated'){if(['KeyE','Space','Escape'].includes(event.code)){event.preventDefault();standUp();}return;}
   if(state==='station'){
     if(event.key==='Escape'){event.preventDefault();closeStation();return;}
     if(activeStation==='beats'){
@@ -225,8 +230,33 @@ function interact(){
     gsap.to(room.camera.position,{x:-.25,y:1.95,z:-4.75,duration:reduced?0:1.15,ease:'power2.inOut',onComplete:()=>{location.href=destination.href;}});
   }else if(nearest==='penalty')startPenalty();
   else if(nearest==='beats')location.href='/beatmanager/';
+  else if(nearest==='sofa')sitDown();
   else enterStation(nearest);
 }
+function sitDown(){
+  if(state!=='playing')return;
+  sofaReturn.position.copy(room.camera.position);sofaReturn.yaw=yaw;sofaReturn.pitch=pitch;sofaReturn.fov=room.camera.fov;
+  state='transition';keys.clear();touchKeys.clear();hud.hidden=true;document.exitPointerLock?.();
+  const duration=reduced?0:.65,view={yaw,pitch};
+  const facing=yaw+Math.atan2(Math.sin(-yaw),Math.cos(-yaw));
+  gsap.to(room.camera.position,{x:3.55,z:5.32,duration,ease:'power2.inOut'});
+  gsap.to(view,{yaw:facing,pitch:0,duration,ease:'power2.inOut',onUpdate:()=>{yaw=view.yaw;pitch=view.pitch;}});
+  gsap.timeline({onComplete:()=>{state='seated';$('sofa-ui').hidden=false;}})
+    .to(room.camera.position,{y:1.04,duration,ease:'power2.inOut'})
+    .to(room.camera.position,{y:1.20,duration:reduced?0:.22,ease:'power2.out'});
+}
+function standUp(){
+  if(state!=='seated')return;
+  state='transition';$('sofa-ui').hidden=true;keys.clear();touchKeys.clear();lockPointer();
+  const duration=reduced?0:.68,view={yaw,pitch};
+  const facing=yaw+Math.atan2(Math.sin(sofaReturn.yaw-yaw),Math.cos(sofaReturn.yaw-yaw));
+  gsap.to(room.camera.position,{x:sofaReturn.position.x,z:sofaReturn.position.z,duration,ease:'power2.inOut'});
+  gsap.to(view,{yaw:facing,pitch:sofaReturn.pitch,duration,ease:'power2.inOut',onUpdate:()=>{yaw=view.yaw;pitch=view.pitch;}});
+  gsap.timeline({onComplete:()=>{state='playing';hud.hidden=false;nearest=null;}})
+    .to(room.camera.position,{y:1.45,duration:reduced?0:.28,ease:'power2.out'})
+    .to(room.camera.position,{y:sofaReturn.position.y,duration:reduced?0:.4,ease:'power2.inOut'});
+}
+$('sofa-stand').addEventListener('click',standUp);
 const quality=$<HTMLSelectElement>('quality');
 quality.value=touch?'performance':'high';room.setQuality(quality.value);
 quality.addEventListener('change',()=>room.setQuality(quality.value));
@@ -336,7 +366,7 @@ function move(dt: number, time: number) {
   const length = Math.hypot(forward, side);
   const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) / length * dt * 2.7;
   const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) / length * dt * 2.7;
-  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.9 && Math.abs(z) < 1.9) || (x < -5.0 && z > 2.8 && z < 5.25) || (x > 2.35 && x < 4.75 && z > 5.05) || Math.hypot(x - 5.5, z + 4.6) < .62 || Math.hypot(x + 5.5, z + 4.75) < .56;
+  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.9 && Math.abs(z) < 1.9) || (x < -4.88 && z > 2.5 && z < 5.5) || (x > 2.05 && x < 5.05 && z > 4.78) || Math.hypot(x - 5.5, z + 4.6) < .62 || Math.hypot(x + 5.5, z + 4.75) < .56;
   const p = room.camera.position;
   if (!collides(p.x + dx, p.z)) p.x += dx;
   if (!collides(p.x, p.z + dz)) p.z += dz;

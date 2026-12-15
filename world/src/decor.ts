@@ -16,7 +16,7 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   addWovenRug(scene);
 
   // A bookshelf against the left wall; books sit directly on each shelf.
-  const shelf = new THREE.Group(); shelf.position.set(-5.68, 0, 4.05); scene.add(shelf);
+  const shelf = new THREE.Group(); shelf.position.set(-5.62, 0, 4.05); shelf.scale.setScalar(1.22); scene.add(shelf);
   box(shelf, .07, 2.45, 1.9, darkWood, -.34, 1.225, 0, .015);
   for (const y of [.16, .72, 1.28, 1.84, 2.42]) box(shelf, .76, .075, 1.96, wood, .01, y, 0, .015);
   box(shelf, .76, 2.4, .075, wood, .01, 1.23, -.92);
@@ -37,7 +37,7 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   }
 
   // Bench and cushions are grounded at the back wall, beside the project board.
-  const bench = new THREE.Group(); bench.position.set(3.55, 0, 5.65); scene.add(bench);
+  const bench = new THREE.Group(); bench.position.set(3.55, 0, 5.65); bench.scale.setScalar(1.3); scene.add(bench);
   box(bench, 1.85, .16, .82, wood, 0, .47, 0, .06);
   for (const x of [-.72, .72]) for (const z of [-.28, .28]) box(bench, .1, .4, .1, darkWood, x, .2, z, .02);
   const cushion = new THREE.MeshStandardMaterial({ color: 0x96aa8b, roughness: 1 });

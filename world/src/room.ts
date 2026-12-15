@@ -10,6 +10,7 @@ import { FootballArea, FOOTBALL_OFFSET } from './football';
 import { floorMaterial } from './materials';
 import { addDecor } from './decor';
 import { BeatStation, ProjectBoard } from './stations';
+import { createMusicStudio } from './music-studio';
 
 export class Room {
   scene = new THREE.Scene();
@@ -108,22 +109,12 @@ export class Room {
     for (const object of desk.children.slice(beforeAssets)) {
       if (object instanceof THREE.Group && Math.abs(object.position.y-.23)<.001) object.position.y=.1775;
     }
-    const studio=new THREE.Group();studio.position.set(.3,0,1);this.scene.add(studio);
-    // Studio desk, four legs and gear aligned on its surface.
-    box(studio,1.5,.14,3.0,wood,-5.65,1.05,-1,.04);
-    for (const x of [-6.19,-5.11]) for (const z of [-2.15,.15])
-      box(studio,.1,1,.1,metal,x,.5,z);
-    for (const z of [-2.05,.05]) {
-      box(studio,.40,.72,.38,dark,-5.48,1.48,z,.03);
-      const cone = new THREE.Mesh(new THREE.CircleGeometry(.12,32),new THREE.MeshStandardMaterial({color:0x9dae9c,metalness:.25,roughness:.52}));
-      cone.rotation.y=Math.PI/2; cone.position.set(-5.274,1.48,z); studio.add(cone);
-      const dust = new THREE.Mesh(new THREE.CircleGeometry(.048,24),new THREE.MeshStandardMaterial({color:0x26392d,roughness:.45}));
-      dust.rotation.y=Math.PI/2; dust.position.set(-5.272,1.48,z); studio.add(dust);
-    }
-    box(studio,.7,.09,1.05,mat(0x334d3d),-5.45,1.165,-1,.03);
-    for(let i=0;i<6;i++) for(let j=0;j<3;j++)
-      box(studio,.075,.012,.075,mat(i%2?0xaecba5:0x789777,{emissive:0x4c7754,emissiveIntensity:.3}),-5.67+j*.2,1.217,-1.39+i*.15,.012);
-    this.beats = new BeatStation(this.scene,document.querySelector('#beat-audio') as HTMLAudioElement,document.querySelector('#beat-upload') as HTMLInputElement);
+    // The same laptop, MIDI keyboard and monitors are used on the dedicated beat page.
+    const studio=createMusicStudio(1.65);
+    studio.root.position.set(-5.22,1.02,0);studio.root.rotation.y=Math.PI/2;studio.root.scale.setScalar(.55);this.scene.add(studio.root);
+    studio.draw({index:0,playing:false,elapsed:0,duration:0,compact:false,preview:true});
+    // Keep the legacy player detached; its old URL redirects to the new studio.
+    this.beats = new BeatStation(new THREE.Scene(),document.querySelector('#beat-audio') as HTMLAudioElement,document.querySelector('#beat-upload') as HTMLInputElement);
     this.board = new ProjectBoard(this.scene,document.querySelector('#project-input') as HTMLInputElement);
     const pitch=new THREE.Group();pitch.position.x=FOOTBALL_OFFSET;this.scene.add(pitch);
     this.football = new FootballArea(pitch);
