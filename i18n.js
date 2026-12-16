@@ -283,6 +283,8 @@ const english = {
 
   "Entdecke meinen Arbeitsplatz, die Beat-Ecke und die Penalty-Zone.":"Explore my workspace, beat corner and penalty area.",
   "Bewegen":"Move",
+  "LEERTASTE":"SPACE",
+  "Springen":"Jump",
   "MAUS":"MOUSE",
   "Umsehen":"Look around",
   "Interagieren":"Interact",

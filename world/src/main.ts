@@ -39,6 +39,15 @@ const sofaReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
 const keys=new Set<string>(),touchKeys=new Set<string>();
 const clock=new THREE.Clock(),raycaster=new THREE.Raycaster();
 let lastStep=0,goals=0,attempts=0,streak=0;
+const eyeHeight=1.65,jumpGravity=14.4;
+let jumpHeight=0,jumpVelocity=0,landingDip=0,walkPhase=0,walkAmount=0;
+function resetMovementAnimation(){
+  jumpHeight=0;jumpVelocity=0;landingDip=0;walkPhase=0;walkAmount=0;
+}
+function jump(){
+  if(state!=='playing'||jumpHeight>0||jumpVelocity!==0)return;
+  jumpVelocity=reduced?2.6:4.2;
+}
 let flight:null|{elapsed:number;duration:number;velocity:THREE.Vector3;keeperTarget:number}=null;
 let resetTimer:ReturnType<typeof setTimeout>|null=null;
 const penaltyReturn={position:new THREE.Vector3(),yaw:0,pitch:0};
@@ -147,7 +156,7 @@ function stationTarget(which:'beats'|'board'){
 }
 function enterStation(which:'beats'|'board'){
   if(which==='board'){location.href='/whiteboard/';return;}
-  stationReturn.position.copy(room.camera.position);stationReturn.yaw=yaw;stationReturn.pitch=pitch;stationReturn.fov=room.camera.fov;
+  stationReturn.position.copy(room.camera.position);stationReturn.position.y=eyeHeight;stationReturn.yaw=yaw;stationReturn.pitch=pitch;stationReturn.fov=room.camera.fov;resetMovementAnimation();
   activeStation=which;state='transition';room.focusMode=true;keys.clear();touchKeys.clear();hud.hidden=true;document.exitPointerLock?.();
   const target=stationTarget(which);
   tweenView(target,()=>{
@@ -194,6 +203,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button=>{
   button.addEventListener('pointerdown',event=>{event.preventDefault();touchKeys.add(key);button.setPointerCapture(event.pointerId);});
   for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,()=>touchKeys.delete(key));
 });
+$('jump').addEventListener('click',jump);
 window.addEventListener('keydown',event=>{
   if(state==='seated'){if(['KeyE','Space','Escape'].includes(event.code)){event.preventDefault();standUp();}return;}
   if(state==='station'){
@@ -223,6 +233,10 @@ window.addEventListener('keydown',event=>{
     return;
   }
   if(state!=='playing')return;
+  if(event.code==='Space'){
+    if(document.pointerLockElement!==canvas&&(event.target as HTMLElement)?.closest('button'))return;
+    event.preventDefault();if(!event.repeat)jump();return;
+  }
   if(event.code==='KeyE'){event.preventDefault();interact();}
   if(event.code==='Escape'){event.preventDefault();openPanel();return;}
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(event.code))event.preventDefault();
@@ -245,7 +259,7 @@ function interact(){
 }
 function sitDown(){
   if(state!=='playing')return;
-  sofaReturn.position.copy(room.camera.position);sofaReturn.yaw=yaw;sofaReturn.pitch=pitch;sofaReturn.fov=room.camera.fov;
+  sofaReturn.position.copy(room.camera.position);sofaReturn.position.y=eyeHeight;sofaReturn.yaw=yaw;sofaReturn.pitch=pitch;sofaReturn.fov=room.camera.fov;resetMovementAnimation();
   state='transition';keys.clear();touchKeys.clear();hud.hidden=true;document.exitPointerLock?.();
   const duration=reduced?0:.65,view={yaw,pitch};
   const facing=yaw+Math.atan2(Math.sin(-yaw),Math.cos(-yaw));
@@ -292,7 +306,7 @@ function aimFromPointer(event:PointerEvent):boolean{
   updateAim();return true;
 }
 function startPenalty(){
-  penaltyReturn.position.copy(room.camera.position);penaltyReturn.yaw=yaw;penaltyReturn.pitch=pitch;
+  penaltyReturn.position.copy(room.camera.position);penaltyReturn.position.y=eyeHeight;penaltyReturn.yaw=yaw;penaltyReturn.pitch=pitch;resetMovementAnimation();
   state='penalty';keys.clear();touchKeys.clear();document.exitPointerLock?.();hud.hidden=true;$('penalty').hidden=false;
   room.camera.position.set(1.10+FOOTBALL_OFFSET,1.65,0);yaw=-Math.PI/2;pitch=-.19;
   room.camera.rotation.set(pitch,yaw,0);room.camera.updateMatrixWorld();
@@ -372,15 +386,26 @@ function updatePenalty(dt:number){
 function move(dt: number, time: number) {
   const forward = Number(keys.has('KeyW') || keys.has('ArrowUp') || touchKeys.has('forward')) - Number(keys.has('KeyS') || keys.has('ArrowDown') || touchKeys.has('back'));
   const side = Number(keys.has('KeyD') || keys.has('ArrowRight') || touchKeys.has('right')) - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touchKeys.has('left'));
-  if (!forward && !side) return;
-  const length = Math.hypot(forward, side);
+  const length = Math.hypot(forward, side) || 1;
   const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) / length * dt * 2.7;
   const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) / length * dt * 2.7;
   const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.9 && Math.abs(z) < 1.9) || (x < -4.88 && z > 2.5 && z < 5.5) || (x > 2.05 && x < 5.05 && z > 4.78) || Math.hypot(x - 5.5, z + 4.6) < .62 || Math.hypot(x + 5.5, z + 4.75) < .56;
   const p = room.camera.position;
+  const oldX=p.x,oldZ=p.z;
   if (!collides(p.x + dx, p.z)) p.x += dx;
   if (!collides(p.x, p.z + dz)) p.z += dz;
-  if (time - lastStep > .48) { tone(65, .035); lastStep = time; }
+  const moving=Math.hypot(p.x-oldX,p.z-oldZ)>0.00001;
+  if(jumpVelocity!==0||jumpHeight>0){
+    jumpHeight+=jumpVelocity*dt-.5*jumpGravity*dt*dt;
+    jumpVelocity-=jumpGravity*dt;
+    if(jumpHeight<=0){jumpHeight=0;jumpVelocity=0;landingDip=reduced?0:.045;tone(85,.045);}
+  }
+  landingDip=THREE.MathUtils.damp(landingDip,0,12,dt);
+  const walking=moving&&jumpHeight===0&&jumpVelocity===0&&!reduced;
+  walkAmount=THREE.MathUtils.damp(walkAmount,walking?1:0,10,dt);
+  if(walking)walkPhase+=dt*10;
+  p.y=eyeHeight+jumpHeight-landingDip+Math.sin(walkPhase)*.025*walkAmount;
+  if(moving&&jumpHeight===0&&jumpVelocity===0&&time-lastStep>.48){tone(65,.035);lastStep=time;}
 }
 function animate(){
   requestAnimationFrame(animate);

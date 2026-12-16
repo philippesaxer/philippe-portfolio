@@ -29,13 +29,13 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .hud-top,.hud-bottom{position:absolute;left:4%;right:4%;display:flex;justify-content:space-between;align-items:center}
 .hud-top{top:4%}.hud-top strong{display:block;font-size:.82rem;letter-spacing:.12em;margin-top:.4rem}.dot{color:#a9d097;font-size:.65rem}
 .hud-bottom{bottom:4%;font-size:.62rem;letter-spacing:.14em;color:#cedbc9}
-.icon-button,.interaction,.mobile-controls button{pointer-events:auto}.icon-button{width:44px;height:44px;padding:0}
+.icon-button,.interaction,.jump-button,.mobile-controls button{pointer-events:auto}.icon-button{width:44px;height:44px;padding:0}
 .crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#eff5e5;box-shadow:0 0 0 3px #0c1d14a0}
 .interaction{position:absolute;left:50%;top:57%;transform:translateX(-50%);padding:.8rem 1rem;background:#13271fdd;color:#eaf3e5;border:1px solid #a0bd9e;white-space:nowrap}
-.mobile-controls{display:none}
+.mobile-controls,.jump-button{display:none}
 .penalty-panel{position:fixed;z-index:3;bottom:24px;left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 32px));padding:20px;background:#14251eed;border:1px solid #89a589}
 .penalty-panel strong{display:block;margin:.45rem 0;font-size:.85rem;letter-spacing:.08em}.penalty-panel label{font-size:.8rem}.penalty-panel input{display:block;width:100%;margin:.8rem 0}.penalty-panel p{font-size:.8rem;color:#d5e1d1;margin:.75rem 0 0}
-@media(pointer:coarse){.mobile-controls{display:block;position:absolute;left:4%;bottom:6%;text-align:center}.mobile-controls button{width:47px;height:47px;border:1px solid #a4bca3;background:#142a21bf;color:#fff;font-size:1.3rem;touch-action:none}.mobile-controls small{display:block;margin-top:5px;font-size:.6rem}.hud-bottom{display:none}.interaction{top:auto;bottom:12%;left:auto;right:4%;transform:none;white-space:normal;max-width:43%}.instructions{display:none}}
+@media(pointer:coarse){.mobile-controls{display:block;position:absolute;left:4%;bottom:6%;text-align:center}.mobile-controls button{width:47px;height:47px;border:1px solid #a4bca3;background:#142a21bf;color:#fff;font-size:1.3rem;touch-action:none}.mobile-controls small{display:block;margin-top:5px;font-size:.6rem}.hud-bottom{display:none}.jump-button{display:block;position:absolute;right:4%;bottom:6%;min-width:72px;min-height:50px;padding:.65rem 1rem;border:1px solid #a4bca3;border-radius:16px;background:#142a21df;color:#fff;font-weight:700;touch-action:manipulation}.interaction{top:auto;bottom:18%;left:auto;right:4%;transform:none;white-space:normal;max-width:43%}.instructions{display:none}}
 @media(prefers-reduced-motion:reduce){.intro-lines{animation:none}}
 
 /* Keep the ball and goal visible while the player aims. */
