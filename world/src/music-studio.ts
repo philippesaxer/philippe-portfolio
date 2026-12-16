@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { beats } from './data';
+import { pianoNotes, drumPads } from './midi';
 
 export type StudioState={index:number;playing:boolean;elapsed:number;duration:number;compact:boolean;preview?:boolean};
 export type StudioAction={kind:'track';index:number}|{kind:'toggle'|'previous'|'next'}|{kind:'seek';fraction:number};
@@ -22,7 +23,7 @@ export function createMusicStudio(legHeight=.82) {
   const box=(parent:THREE.Object3D,w:number,h:number,d:number,mat:THREE.Material,x:number,y:number,z:number,r=0)=>
     mesh(parent,r?new RoundedBoxGeometry(w,h,d,3,r):new THREE.BoxGeometry(w,h,d),mat,x,y,z);
   const clickables:THREE.Object3D[]=[];
-  const clickable=(obj:THREE.Object3D,kind:string,index?:number)=>{obj.userData.action=kind;obj.userData.index=index;clickables.push(obj);return obj;};
+  const clickable=(obj:THREE.Object3D,kind:string,index?:number)=>{obj.userData.action=kind;obj.userData.index=index;obj.userData.baseY=obj.position.y;clickables.push(obj);return obj;};
 
   // A physical desk, with the studio instruments resting on its surface.
   const table=new THREE.Group();root.add(table);
@@ -72,28 +73,32 @@ export function createMusicStudio(legHeight=.82) {
   }
   addSpeaker(-2.13);addSpeaker(2.13);
 
-  // MIDI controller with playable keys, pads and knobs.
+  // MIDI controller: each key is a semitone and each pad is its own drum.
   const midi=new THREE.Group();midi.position.set(0,.02,.89);root.add(midi);
-  clickable(box(midi,2.65,.14,.79,charcoal,0,.07,0,.045),'toggle');
+  box(midi,2.65,.14,.79,charcoal,0,.07,0,.045);
   box(midi,2.56,.018,.71,material(0x34473b),0,.147,0,.03);
-  const keyWidth=.094,keyStart=-.48;
-  for(let i=0;i<18;i++){
+  const keyWidth=.094,keyStart=-.48,pianoKeys=new Map<number,THREE.Object3D>(),pads:THREE.Object3D[]=[];
+  for(let i=0;i<pianoNotes.length;i++){
     const key=box(midi,keyWidth,.055,.49,ivory,keyStart+i*.098,.176,.08,.008);
-    clickable(key,'track',i%beats.length);
+    clickable(key,'piano',pianoNotes[i]);pianoKeys.set(pianoNotes[i],key);
   }
-  for(let i=0;i<17;i++)if(![2,6,9,13,16].includes(i%18)){
+  for(let i=0;i<pianoNotes.length-1;i++)if(pianoNotes[i+1]-pianoNotes[i]===2){
     const key=box(midi,.057,.06,.29,black,keyStart+i*.098+.049,.211,-.02,.007);
-    clickable(key,'track',i%beats.length);
+    clickable(key,'piano',pianoNotes[i]+1);pianoKeys.set(pianoNotes[i]+1,key);
   }
   const padColors=[0x678a6a,0x87a983,0xb1c7a0,0x759577];
+  const padLabels=['KICK','SNARE','HI-HAT','OPEN','CLAP','TOM L','TOM H','RIM'];
   for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+    const index=col+row*4;
     const pad=box(midi,.13,.025,.13,material(padColors[(col+row)%4],{emissive:0x304f35,emissiveIntensity:.3}),-1.13+col*.17,.17,-.12+row*.18,.018);
-    clickable(pad,'track',(col+row*4)%beats.length);
+    clickable(pad,'pad',index);pad.userData.label=drumPads[index];pads.push(pad);
+    const labelCanvas=document.createElement('canvas');labelCanvas.width=256;labelCanvas.height=256;
+    const labelContext=labelCanvas.getContext('2d')!;labelContext.fillStyle='#20392a';labelContext.font='bold 38px system-ui';labelContext.textAlign='center';labelContext.textBaseline='middle';labelContext.fillText(padLabels[index],128,128);
+    const labelTexture=new THREE.CanvasTexture(labelCanvas);labelTexture.colorSpace=THREE.SRGBColorSpace;
+    const label=new THREE.Mesh(new THREE.PlaneGeometry(.12,.12),new THREE.MeshBasicMaterial({map:labelTexture,transparent:true,depthWrite:false,toneMapped:false}));
+    label.rotation.x=-Math.PI/2;label.position.y=.014;pad.add(label);
   }
-  for(let i=0;i<6;i++){
-    const knob=mesh(midi,new THREE.CylinderGeometry(.035,.04,.05,18),black,-.96+i*.14,.18,-.32);
-    clickable(knob,'toggle');
-  }
+  for(let i=0;i<6;i++)mesh(midi,new THREE.CylinderGeometry(.035,.04,.05,18),black,-.96+i*.14,.18,-.32);
   box(midi,.35,.008,.015,accent,-.98,.159,.30,.004);
 
   // Music notes are actual 3D shapes and only appear while a beat is playing.
@@ -171,5 +176,11 @@ export function createMusicStudio(legHeight=.82) {
       if(note.group.visible){const life=(time*.00016+note.phase)%1;note.group.position.set(note.side*(2.13+.08-life*.22)+Math.sin(life*8+note.phase*9)*.09,1.05+life*1.25,-.2+Math.sin(life*5+note.phase*5)*.25);note.group.rotation.z=Math.sin(life*5)*.25;note.group.scale.setScalar(.55+Math.sin(life*Math.PI)*.6);}
     }
   }
-  return {root,screen,clickables,draw,screenAction,animate};
+  const presses=new WeakMap<THREE.Object3D,number>();
+  function setPressed(object:THREE.Object3D,pressed:boolean) {
+    const count=Math.max(0,(presses.get(object)||0)+(pressed?1:-1));presses.set(object,count);
+    object.position.y=object.userData.baseY-(count>0?.014:0);
+    if(object.userData.action==='pad'&&object instanceof THREE.Mesh)(object.material as THREE.MeshStandardMaterial).emissiveIntensity=count>0?1:.3;
+  }
+  return {root,screen,clickables,pianoKeys,pads,setPressed,draw,screenAction,animate};
 }
