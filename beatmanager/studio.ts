@@ -1,3 +1,5 @@
+import { translateDocument, t, format } from '../i18n.js';
+translateDocument();
 import * as THREE from 'three';
 import { beats } from '../world/src/data';
 import { createMusicStudio, type StudioAction } from '../world/src/music-studio';
@@ -17,7 +19,7 @@ const controls=beats.map((beat,index)=>{
 });
 function draw(){studio?.draw({index:current,playing:!audio.paused,elapsed:audio.currentTime||0,duration:audio.duration||0,compact:innerWidth<innerHeight});}
 function update(){
-  play.textContent=audio.paused?'Beat abspielen':'Beat pausieren';
+  play.textContent=t(audio.paused?'Beat abspielen':'Beat pausieren');
   controls.forEach((button,index)=>{if(index===current)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');});
   progress.value=String(Number.isFinite(audio.duration)&&audio.duration>0?Math.round(audio.currentTime/audio.duration*1000):0);draw();
 }
@@ -29,7 +31,7 @@ function prepareAudio(){
 }
 function getInstrument(){
   prepareAudio();
-  if(!audioContext){status.textContent='Das Instrument konnte nicht gestartet werden.';return null;}
+  if(!audioContext){status.textContent=t('Das Instrument konnte nicht gestartet werden.');return null;}
   if(audioContext.state==='suspended')void audioContext.resume().catch(()=>{});
   if(!instrument){instrument=new StudioInstrument(audioContext);instrument.setVolume(Number(volume.value)/100);}
   return instrument;
@@ -47,14 +49,14 @@ function playPad(index:number,object?:THREE.Object3D):(()=>void)|null {
   let done=false;return ()=>{if(done)return;done=true;if(object)studio?.setPressed(object,false);};
 }
 for(let note=pianoNotes[0];note<=pianoNotes[pianoNotes.length-1];note++){
-  const button=document.createElement('button');button.type='button';button.textContent=noteName(note);button.setAttribute('aria-label','Ton '+noteName(note));
+  const button=document.createElement('button');button.type='button';button.textContent=noteName(note);button.setAttribute('aria-label',format('Ton {0}',noteName(note)));
   button.addEventListener('click',()=>{const release=playNote(note,studio?.pianoKeys.get(note));if(release)setTimeout(release,300);});$('accessible-piano').append(button);
 }
 drumPads.forEach((name,index)=>{const button=document.createElement('button');button.type='button';button.textContent=name;button.addEventListener('click',()=>{const release=playPad(index,studio?.pads[index]);if(release)setTimeout(release,120);});$('accessible-pads').append(button);});
 function start(){prepareAudio();if(audioContext?.state==='suspended')void audioContext.resume().catch(()=>{});
-  void audio.play().catch(()=>{status.textContent='Der Beat konnte nicht abgespielt werden. Bitte versuche es erneut.';update();});}
+  void audio.play().catch(()=>{status.textContent=t('Der Beat konnte nicht abgespielt werden. Bitte versuche es erneut.');update();});}
 function toggle(){if(audio.paused)start();else audio.pause();}
-function select(index:number,autoplay=false){current=(index+beats.length)%beats.length;audio.src=beats[current].url;audio.load();status.textContent=beats[current].title+' ausgewählt.';update();if(autoplay)start();}
+function select(index:number,autoplay=false){current=(index+beats.length)%beats.length;audio.src=beats[current].url;audio.load();status.textContent=format('{0} ausgewählt.',beats[current].title);update();if(autoplay)start();}
 function act(action:StudioAction){
   if(action.kind==='track'){if(action.index===current)toggle();else select(action.index,true);}
   else if(action.kind==='toggle')toggle();
@@ -66,7 +68,7 @@ play.addEventListener('click',toggle);$('previous').addEventListener('click',()=
 progress.addEventListener('input',()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=Number(progress.value)/1000*audio.duration;});
 volume.addEventListener('input',()=>{audio.volume=Number(volume.value)/100;instrument?.setVolume(Number(volume.value)/100);});audio.volume=.8;
 for(const name of ['play','pause','timeupdate','loadedmetadata','durationchange','emptied'])audio.addEventListener(name,update);
-audio.addEventListener('error',()=>{status.textContent='Dieser Beat konnte nicht geladen werden.';});
+audio.addEventListener('error',()=>{status.textContent=t('Dieser Beat konnte nicht geladen werden.');});
 audio.addEventListener('ended',()=>select(current+1,true));select(0);
 
 try{
@@ -161,4 +163,4 @@ try{
     if(!audio.paused&&now-lastDraw>160){lastDraw=now;draw();}renderer.render(scene,camera);
   }
   requestAnimationFrame(animate);
-}catch(error){console.error('3D-Studio konnte nicht gestartet werden:',error);document.body.classList.add('no-webgl');status.textContent='Die 3D-Ansicht ist nicht verfügbar. Die Beats können weiterhin abgespielt werden.';}
+}catch(error){console.error('3D-Studio konnte nicht gestartet werden:',error);document.body.classList.add('no-webgl');status.textContent=t('Die 3D-Ansicht ist nicht verfügbar. Die Beats können weiterhin abgespielt werden.');}

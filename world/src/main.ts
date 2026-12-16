@@ -1,3 +1,5 @@
+import { translateDocument, t, format } from '../../i18n.js';
+translateDocument();
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { Room } from './room';
@@ -23,9 +25,12 @@ try { room=new Room(canvas); } catch(error) { console.error(error);intro.hidden=
 room.camera.position.set(0,1.65,query.get('spawn')==='desk'||directStation?-.3:2.8);
 room.camera.rotation.order='YXZ';
 type State='intro'|'welcome'|'playing'|'panel'|'penalty'|'station'|'seated'|'transition';
-let state:State='intro', assetsReady=false, waitingForAssets=false, loadProgress=0;
+let state:State='intro', assetsReady=false, waitingForAssets=false;
 const useIntro=!directStation&&query.get('spawn')!=='desk'&&!reduced;
+intro.dataset.mode=useIntro?'journey':'loading';
 const fall=useIntro?new FallScene():null;
+let fallReleased=false;
+function releaseIntro(){if(fall&&!fallReleased){fall.dispose();fallReleased=true;}}
 let introTime=0,introProgress=0,firstEntry=true;
 let yaw=0,pitch=0,nearest:StationId|null=null,muted=false;
 let activeStation:'beats'|'board'|null=null;
@@ -39,12 +44,12 @@ let resetTimer:ReturnType<typeof setTimeout>|null=null;
 const penaltyReturn={position:new THREE.Vector3(),yaw:0,pitch:0};
 let audioContext:AudioContext|null=null;
 
-void Promise.all([loadWorldModels(room,value=>{loadProgress=value;}),room.decorReady]).then(()=>{
-  assetsReady=true;
+void Promise.all([loadWorldModels(room,()=>{}),room.decorReady]).then(()=>{
+  assetsReady=true;$('intro-load-status').textContent=t('WELT BEREIT');
   if(waitingForAssets)showWelcome();
 }).catch(error=>{
   console.warn('Modelle konnten nicht vollständig geladen werden.',error);
-  assetsReady=true;loadProgress=1;
+  assetsReady=true;$('intro-load-status').textContent=t('WELT BEREIT');
   if(waitingForAssets)showWelcome();
 });
 function tone(frequency=260,duration=.09) {
@@ -63,7 +68,7 @@ function tone(frequency=260,duration=.09) {
 function showWelcome() {
   if(state!=='intro'&&state!=='transition')return;
   if(!assetsReady){waitingForAssets=true;return;}
-  waitingForAssets=false;intro.hidden=true;$('portal-flash').hidden=true;
+  releaseIntro();waitingForAssets=false;intro.hidden=true;$('portal-flash').hidden=true;
   room.camera.fov=75;room.camera.updateProjectionMatrix();
   if(directStation&&firstEntry){
     firstEntry=false;welcome.hidden=true;state='playing';
@@ -74,7 +79,7 @@ function showWelcome() {
 }
 function landInRoom() {
   if(state!=='intro')return;
-  intro.hidden=true;state='transition';
+  releaseIntro();intro.hidden=true;state='transition';
   const flash=$('portal-flash');gsap.to(flash,{opacity:0,duration:.6,onComplete:()=>{flash.hidden=true;}});
   room.camera.position.set(0,4.65,2.8);room.camera.fov=98;room.camera.updateProjectionMatrix();pitch=-.24;
   const look={pitch:-.24};
@@ -86,7 +91,11 @@ function landInRoom() {
     .to(room.camera.position,{y:1.65,duration:1.05,ease:'power2.inOut'});
 }
 if(!useIntro)showWelcome();
-$('skip').addEventListener('click',showWelcome);
+$('skip').addEventListener('click',()=>{
+  if(!assetsReady)intro.dataset.mode='loading';
+  showWelcome();
+});
+if((window as Window & {__worldIntroSkip?:boolean}).__worldIntroSkip)showWelcome();
 function lockPointer(){if(!touch&&document.pointerLockElement!==canvas)void canvas.requestPointerLock?.();}
 function begin() {
   welcome.hidden=true;settings.hidden=true;tone(330);
@@ -142,8 +151,8 @@ function enterStation(which:'beats'|'board'){
   const target=stationTarget(which);
   tweenView(target,()=>{
     state='station';$('station-ui').hidden=false;$('station-actions').hidden=false;
-    $('station-label').textContent=which==='beats'?'BEAT-STATION':'PROJEKTBOARD';
-    $('beat-play-action').hidden=which!=='beats';$('beat-file-action').hidden=which!=='beats';$('board-add-action').hidden=which!=='board';
+    $('station-label').textContent=t(which==='beats'?'BEAT-STATION':'PROJEKTBOARD');
+    $('beat-play-action').hidden=which!=='beats';$('beat-file-action').hidden=which!=='beats';$('board-add-action').hidden=which!=='board';$('board-open').hidden=which!=='board';
     if(which==='beats')room.beats.draw();else room.board.draw();
   });
 }
@@ -260,9 +269,9 @@ $('sofa-stand').addEventListener('click',standUp);
 const quality=$<HTMLSelectElement>('quality');
 quality.value=touch?'performance':'high';room.setQuality(quality.value);
 quality.addEventListener('change',()=>room.setQuality(quality.value));
-$('sound-toggle').addEventListener('click',()=>{muted=!muted;beatAudio.muted=muted;$('sound-toggle').textContent=muted?'Ton: aus':'Ton: an';});
+$('sound-toggle').addEventListener('click',()=>{muted=!muted;beatAudio.muted=muted;$('sound-toggle').textContent=t(muted?'Ton: aus':'Ton: an');});
 
-$('penalty-help').textContent=touch?'Tippe auf das Tor, um zu schiessen.':'Klicke ins Tor. Pfeiltasten und Leertaste funktionieren ebenfalls.';
+$('penalty-help').textContent=t(touch?'Tippe auf das Tor, um zu schiessen.':'Klicke ins Tor. Pfeiltasten und Leertaste funktionieren ebenfalls.');
 const goalPlane=new THREE.Plane(new THREE.Vector3(-1,0,0),5.87+FOOTBALL_OFFSET);
 const gravity=9.81;
 let aimZ=0,aimY=1.05,shotReady=true;
@@ -290,7 +299,7 @@ function startPenalty(){
   gsap.killTweensOf(room.football.ball.position);
   room.football.reset();room.football.marker.visible=true;
   aimZ=0;aimY=1.05;updateAim();flight=null;shotReady=true;
-  $('penalty-status').textContent='Wähle dein Ziel.';
+  $('penalty-status').textContent=t('Wähle dein Ziel.');
 }
 function closePenalty(){
   if(resetTimer)clearTimeout(resetTimer);
@@ -309,7 +318,7 @@ function shootPenalty(){
       (targetY-BALL_START.y+.5*gravity*duration*duration)/duration,targetZ/duration),
     keeperTarget:THREE.MathUtils.clamp(targetZ*.65+(Math.random()-.5)*1.2,-1.1,1.1)};
   room.football.marker.visible=false;shotReady=false;
-  $('penalty-status').textContent='Der Ball fliegt …';tone(160,.15);
+  $('penalty-status').textContent=t('Der Ball fliegt …');tone(160,.15);
 }
 function outcomeSound(result:'goal'|'saved'|'miss'){
   if(muted)return;
@@ -328,13 +337,13 @@ function finishShot(result:'goal'|'saved'|'miss'){
     if(result==='saved')gsap.to(room.football.ball.position,{x:5.1,y:BALL_START.y,duration:.55,ease:'power2.out'});
     else gsap.to(room.football.ball.position,{x:5.1,y:BALL_START.y,duration:.8,ease:'power2.out'});
   }
-  $('penalty-status').textContent=details[result];
-  $('score').textContent='TORE '+goals+' / '+attempts+' · SERIE '+streak;
+  $('penalty-status').textContent=t(details[result]);
+  $('score').textContent=format('TORE {0} / {1} · SERIE {2}',goals,attempts,streak);
   flight=null;
   resetTimer=setTimeout(()=>{
     if(state!=='penalty')return;
     room.football.reset();room.football.marker.visible=true;updateAim();shotReady=true;
-    $('penalty-status').textContent='Wähle dein Ziel.';
+    $('penalty-status').textContent=t('Wähle dein Ziel.');
   },1500);
 }
 function updatePenalty(dt:number){
@@ -376,12 +385,12 @@ function animate(){
   requestAnimationFrame(animate);
   const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05),time=clock.elapsedTime;
   if(state==='intro'&&fall){
+    if(waitingForAssets)return;
     introTime+=Math.min(elapsed,.12);
     introProgress=Math.min(assetsReady?1:.88,introTime/6.2);
-    $('altitude').textContent='ALT '+Math.max(Math.round(300*(1-introProgress)),Math.round((1-loadProgress)*300))+' M';
     const flash=$('portal-flash');
     if(introProgress>.87){flash.hidden=false;flash.style.opacity=String(THREE.MathUtils.clamp((introProgress-.87)/.13,0,1));}
-    fall.render(room.renderer,introProgress,time);
+    fall.render(room.renderer,introProgress,time,room.scene,assetsReady);
     if(introProgress>=1&&assetsReady)landInRoom();
     return;
   }
@@ -390,7 +399,7 @@ function animate(){
     const candidate=roomObjects.map(object=>({...object,distance:Math.hypot(room.camera.position.x-object.x,room.camera.position.z-object.z)}))
       .filter(object=>object.distance<object.radius).sort((a,b)=>a.distance-b.distance)[0];
     nearest=candidate?.id||null;interaction.hidden=!candidate;
-    if(candidate)interaction.textContent=(touch?'':'[ E ]  ')+candidate.label;
+    if(candidate)interaction.textContent=(touch?'':'[ E ]  ')+t(candidate.label);
   }
   if(state==='penalty')updatePenalty(dt);
   room.football.update(dt);

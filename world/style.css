@@ -88,3 +88,29 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 @media(max-width:600px){.penalty-panel{width:165px;padding:11px}.penalty-panel p{font-size:.68rem}}
 
 .sofa-ui{position:fixed;z-index:4;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border:1px solid #9ab99a;border-radius:999px;background:#11261ded;box-shadow:0 10px 30px #0005;font-size:.75rem;font-weight:700;white-space:nowrap}.sofa-ui button{border:0;border-radius:999px;background:#c4dfbb;color:#173020;padding:.65rem 1rem;font-weight:700}.sofa-ui small{font-size:.65rem;color:#b4c9ae}@media(max-width:600px){.sofa-ui{bottom:20px}.sofa-ui small{display:none}}
+.station-ui a{color:#e5f1df;text-decoration:none;letter-spacing:0;font-size:.72rem}.station-ui a:hover{text-decoration:underline}@media(max-width:600px){.station-ui{gap:.5rem}.station-ui a{font-size:.62rem}}
+
+/* Keep the portal unobstructed while leaving the skip control available. */
+.intro{background:transparent;pointer-events:none;color:#f3f5e9}
+.intro::after{background:radial-gradient(ellipse at center,transparent 25%,#08160ca6 100%)}
+.intro-frame{position:absolute;z-index:1;inset:24px;border:1px solid #d6e7d01a;pointer-events:none}
+.intro-footer{position:absolute;z-index:2;left:5%;right:5%;bottom:5%;display:flex;align-items:center;justify-content:flex-end;gap:24px}
+.intro-skip{pointer-events:auto;display:inline-flex;align-items:center;gap:15px;padding:6px 7px 6px 17px;border:1px solid #c4ddbc80;border-radius:999px;background:#10261edb;color:#eaf4e4;font-size:.72rem;font-weight:750;box-shadow:0 8px 32px #0005;backdrop-filter:blur(12px);transition:background .2s,border-color .2s}
+.intro-skip:hover{background:#284a34;border-color:#d5ebc9}
+.intro-skip-arrow{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#cce1ba;color:#173020;font-size:1rem}
+.intro-loading{display:none}
+.intro[data-mode="loading"]{background:radial-gradient(ellipse at 50% 48%,#274833,#0b1911 70%)}
+.intro[data-mode="loading"] .intro-footer{display:none}
+.intro[data-mode="loading"] .intro-loading{position:absolute;z-index:2;inset:0;display:grid;place-items:center}
+.intro-loading-ring{width:52px;height:52px;border:1px solid #c5ddaf55;border-top-color:#d5eac1;border-radius:50%;animation:intro-loading-spin 1s linear infinite}
+@keyframes intro-loading-spin{to{transform:rotate(360deg)}}
+@media(max-width:700px){
+  .intro-frame{inset:12px}
+  .intro-footer{left:24px;right:24px;bottom:28px;gap:15px}
+  .intro-skip{font-size:.65rem;padding:5px 5px 5px 12px;gap:8px}.intro-skip-arrow{width:29px;height:29px}
+}
+@media(prefers-reduced-motion:reduce){.intro-loading-ring{animation:none}.intro-skip{transition:none}}
+/* Room controls can wrap when a translation needs more space. */
+.station-ui{width:max-content;max-width:calc(100vw - 20px);white-space:normal;flex-wrap:wrap;justify-content:center}
+.station-ui button,.station-ui a{overflow-wrap:anywhere}
+.intro-skip{max-width:calc(100vw - 48px);text-align:start}

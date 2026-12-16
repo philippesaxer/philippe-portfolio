@@ -1,3 +1,5 @@
+import { fitCanvasText } from '../../canvas-text.js';
+import { t } from '../../i18n.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { addWovenRug, upgradeFurnishings } from './furnishings';
@@ -87,8 +89,8 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   const canvas = document.createElement('canvas'); canvas.width = 2048; canvas.height = 340;
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = '#233b2d'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#bcd2b2'; ctx.font = '700 46px system-ui'; ctx.fillText('FUSSBALL / FC BRUGG', 85, 105);
-  ctx.fillStyle = '#f3f1e6'; ctx.font = '600 68px system-ui'; ctx.fillText('Ich spiele mit Leidenschaft Fussball beim FC Brugg.', 85, 235);
+  ctx.fillStyle = '#bcd2b2'; ctx.font = '700 46px system-ui'; fitCanvasText(ctx,t('FUSSBALL / FC BRUGG'),85,105,1880);
+  ctx.fillStyle = '#f3f1e6'; ctx.font = '600 68px system-ui'; fitCanvasText(ctx,t('Ich spiele mit Leidenschaft Fussball beim FC Brugg.'),85,235,1880);
   const label = new THREE.CanvasTexture(canvas); label.colorSpace = THREE.SRGBColorSpace; label.anisotropy = 8;
   const labelMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.74, .40), new THREE.MeshBasicMaterial({ map: label, toneMapped: false }));
   labelMesh.position.set(0, 1.24, .038); gallery.add(labelMesh);

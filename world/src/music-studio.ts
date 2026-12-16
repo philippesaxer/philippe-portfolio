@@ -1,3 +1,5 @@
+import { fitCanvasText } from '../../canvas-text.js';
+import { t } from '../../i18n.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { beats } from './data';
@@ -118,21 +120,21 @@ export function createMusicStudio(legHeight=.82) {
     dc.fillStyle='#14281d';dc.fillRect(0,0,W,H);
     if(state.compact){
       dc.fillStyle='#b5d0ad';dc.font='700 58px system-ui';dc.fillText('PHILIPPE SAXER  /  BEAT STUDIO',90,135);
-      dc.fillStyle='#f1f5ec';dc.font='700 128px system-ui';dc.fillText('Meine Beats',90,290);
+      dc.fillStyle='#f1f5ec';dc.font='700 128px system-ui';fitCanvasText(dc,t('Meine Beats'),90,290,1870);
       dc.fillStyle='#a7c9a2';dc.font='700 55px system-ui';dc.fillText('BEAT '+String(state.index+1).padStart(2,'0')+' / 06',95,400);
       dc.fillStyle='#f1f5ec';dc.font='700 154px system-ui';dc.fillText(beats[state.index].title,90,580);
-      dc.fillStyle='#abcba2';const t=state.playing?performance.now()*.0015:0;
-      for(let i=0;i<35;i++){const h=20+Math.abs(Math.sin(i*.48+t))*70;dc.fillRect(95+i*48,700-h/2,20,h);}
+      dc.fillStyle='#abcba2';const waveTime=state.playing?performance.now()*.0015:0;
+      for(let i=0;i<35;i++){const h=20+Math.abs(Math.sin(i*.48+waveTime))*70;dc.fillRect(95+i*48,700-h/2,20,h);}
       const buttons=[{x:90,label:'ZURÜCK'},{x:725,label:state.playing?'PAUSE':'PLAY'},{x:1360,label:'WEITER'}];
       for(const [i,b] of buttons.entries()){
         dc.fillStyle=i===1?'#bedbb1':'#385d43';dc.beginPath();dc.roundRect(b.x,850,590,180,35);dc.fill();
-        dc.fillStyle=i===1?'#173121':'#eef5e9';dc.font='700 72px system-ui';dc.textAlign='center';dc.fillText(b.label,b.x+295,962);
+        dc.fillStyle=i===1?'#173121':'#eef5e9';dc.font='700 72px system-ui';dc.textAlign='center';fitCanvasText(dc,t(b.label),b.x+295,962,530);
       }
       dc.textAlign='left';displayTexture.needsUpdate=true;return;
     }
     dc.fillStyle='#afcfa9';dc.font='700 30px system-ui';dc.fillText('PHILIPPE SAXER  /  BEAT STUDIO',80,88);
-    dc.fillStyle='#f0f4e9';dc.font='700 84px system-ui';dc.fillText('Meine Beats',80,195);
-    dc.fillStyle='#9dbda0';dc.font='500 30px system-ui';dc.fillText('Wähle einen Beat oder nutze die Steuerung.',82,245);
+    dc.fillStyle='#f0f4e9';dc.font='700 84px system-ui';fitCanvasText(dc,t('Meine Beats'),80,195,1160);
+    dc.fillStyle='#9dbda0';dc.font='500 30px system-ui';fitCanvasText(dc,t('Wähle einen Beat oder nutze die Steuerung.'),82,245,1160);
     for(let i=0;i<beats.length;i++){
       const y=280+i*104;
       dc.fillStyle=i===state.index?'#365943':'#203a2a';dc.beginPath();dc.roundRect(78,y,1170,86,14);dc.fill();
@@ -141,11 +143,11 @@ export function createMusicStudio(legHeight=.82) {
       dc.fillStyle='#b8d5ac';dc.font='700 28px system-ui';dc.fillText(i===state.index&&state.playing?'PAUSE':'PLAY',1070,y+54);
     }
     dc.fillStyle='#294837';dc.beginPath();dc.roundRect(1300,280,670,610,25);dc.fill();
-    dc.fillStyle='#b5d0ad';dc.font='700 27px system-ui';dc.fillText('AUSGEWÄHLT',1350,345);
+    dc.fillStyle='#b5d0ad';dc.font='700 27px system-ui';fitCanvasText(dc,t('AUSGEWÄHLT'),1350,345,560);
     dc.fillStyle='#f3f6ee';dc.font='700 62px system-ui';dc.fillText(beats[state.index].title,1350,430);
-    dc.fillStyle='#a7cca0';const t=state.playing?performance.now()*.0015:0;
-    for(let i=0;i<30;i++){const h=18+Math.abs(Math.sin(i*.48+t))*65+Math.abs(Math.cos(i*.19-t))*28;dc.fillRect(1350+i*19,585-h/2,8,h);}
-    dc.fillStyle='#779478';dc.font='500 26px system-ui';dc.fillText(state.playing?'WIRD GESPIELT':'BEREIT',1350,685);
+    dc.fillStyle='#a7cca0';const waveTime=state.playing?performance.now()*.0015:0;
+    for(let i=0;i<30;i++){const h=18+Math.abs(Math.sin(i*.48+waveTime))*65+Math.abs(Math.cos(i*.19-waveTime))*28;dc.fillRect(1350+i*19,585-h/2,8,h);}
+    dc.fillStyle='#779478';dc.font='500 26px system-ui';fitCanvasText(dc,t(state.playing?'WIRD GESPIELT':'BEREIT'),1350,685,560);
     dc.fillStyle='#496750';dc.fillRect(1350,755,570,10);
     dc.fillStyle='#c4dfb8';dc.fillRect(1350,755,state.duration>0?570*Math.max(0,Math.min(1,state.elapsed/state.duration)):0,10);
     const time=(n:number)=>Number.isFinite(n)?`${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,'0')}`:'0:00';
@@ -153,9 +155,9 @@ export function createMusicStudio(legHeight=.82) {
     const buttons=[{x:1300,label:'ZURÜCK'},{x:1530,label:state.playing?'PAUSE':'PLAY'},{x:1760,label:'WEITER'}];
     for(const [i,b] of buttons.entries()){
       dc.fillStyle=i===1?'#bedbb1':'#385d43';dc.beginPath();dc.roundRect(b.x,920,210,115,24);dc.fill();
-      dc.fillStyle=i===1?'#173121':'#eef5e9';dc.font='700 31px system-ui';dc.textAlign='center';dc.fillText(b.label,b.x+105,991);
+      dc.fillStyle=i===1?'#173121':'#eef5e9';dc.font='700 31px system-ui';dc.textAlign='center';fitCanvasText(dc,t(b.label),b.x+105,991,185);
     }
-    dc.textAlign='left';dc.fillStyle='#adc6aa';dc.font='500 26px system-ui';dc.fillText(state.preview?'E / KLICK: BEAT-STUDIO ÖFFNEN':'Klicke oder tippe auf einen Beat.',80,1050);
+    dc.textAlign='left';dc.fillStyle='#adc6aa';dc.font='500 26px system-ui';fitCanvasText(dc,t(state.preview?'E / KLICK: BEAT-STUDIO ÖFFNEN':'Klicke oder tippe auf einen Beat.'),80,1050,1150);
     displayTexture.needsUpdate=true;
   }
   function screenAction(uv:THREE.Vector2):StudioAction|null {

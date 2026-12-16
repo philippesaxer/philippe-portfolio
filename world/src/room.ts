@@ -1,3 +1,5 @@
+import { fitCanvasText } from '../../canvas-text.js';
+import { t } from '../../i18n.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -88,8 +90,8 @@ export class Room {
     const screenCanvas = document.createElement('canvas'); screenCanvas.width = 2048; screenCanvas.height = 1152;
     const c = screenCanvas.getContext('2d')!; c.scale(2,2);
     c.fillStyle = '#192c20'; c.fillRect(0, 0, 1024, 576); c.fillStyle = '#c1d4b2'; c.font = 'bold 26px system-ui'; c.fillText('PHILIPPE SAXER  /  PORTFOLIO', 65, 75);
-    c.fillStyle = '#f1f0e7'; c.font = '80px Georgia'; c.fillText('Hallo, ich bin', 65, 225); c.fillText('Philippe.', 65, 320);
-    c.fillStyle = '#bcd1ae'; c.font = '31px system-ui'; c.fillText('Ideen, Projekte und ein bisschen Neugier.', 65, 405); c.fillText('PORTFOLIO ÖFFNEN  ↗', 65, 500);
+    c.fillStyle = '#f1f0e7'; c.font = '80px Georgia'; fitCanvasText(c,t('Hallo, ich bin'),65,225,890); c.fillText('Philippe.', 65, 320);
+    c.fillStyle = '#bcd1ae'; c.font = '31px system-ui'; fitCanvasText(c,t('Ideen, Projekte und ein bisschen Neugier.'),65,405,890); fitCanvasText(c,t('PORTFOLIO ÖFFNEN  ↗'),65,500,890);
     const screenTexture = new THREE.CanvasTexture(screenCanvas); screenTexture.colorSpace = THREE.SRGBColorSpace;
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.63, 1.48), new THREE.MeshBasicMaterial({ map: screenTexture }));
     screen.position.set(-.4, 1.49, -1.435); desk.add(screen);

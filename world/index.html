@@ -9,14 +9,30 @@
 <body>
   <canvas id="world" aria-label="Interaktiver 3D-Raum" aria-describedby="world-description"></canvas>
   <p id="world-description" class="screenreader-status">Neben dem Fussballtor hängen drei Fotos von Philippe. Er spielt mit Leidenschaft Fussball beim FC Brugg.</p>
-  <div id="intro" class="intro">
-
-    <div class="intro-copy"><span class="eyebrow">PHILIPPE SAXER / PORTFOLIO</span><p>EINTAUCHEN IN MEINE WELT</p></div>
-    <div class="intro-bottom"><button id="skip" class="text-button" type="button">Intro überspringen</button><span id="altitude">ALT 300 M</span></div>
+  <div id="intro" class="intro" data-mode="journey">
+    <div class="intro-frame" aria-hidden="true"></div>
+    <p id="intro-load-status" class="screenreader-status" role="status">Welt wird vorbereitet</p>
+    <div class="intro-loading" aria-hidden="true"><span class="intro-loading-ring"></span></div>
+    <div class="intro-footer">
+      <button id="skip" class="intro-skip" type="button"><span>Intro überspringen</span><span class="intro-skip-arrow" aria-hidden="true">↗</span></button>
+    </div>
   </div>
+  <script>
+    (() => {
+      const intro = document.getElementById('intro');
+      const part = location.pathname.split('/').filter(Boolean).pop();
+      if (['football','fussball','beats','beatmanager','projects','whiteboard'].includes(part) ||
+          new URLSearchParams(location.search).get('spawn') === 'desk' ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches) intro.dataset.mode = 'loading';
+      document.getElementById('skip').addEventListener('click', () => {
+        window.__worldIntroSkip = true;
+        intro.dataset.mode = 'loading';
+      }, { once: true });
+    })();
+  </script>
   <div id="portal-flash" class="portal-flash" aria-hidden="true" hidden></div>
   <div id="welcome" class="overlay" hidden><div class="panel welcome-panel">
-    <span class="eyebrow">WILLKOMMEN IN MEINER WELT</span><h1>Schön, dass du<br>hier bist.</h1>
+    <span class="eyebrow">WILLKOMMEN IN MEINER WELT</span><h1>Schön, dass du hier bist.</h1>
     <p>Entdecke meinen Arbeitsplatz, die Beat-Ecke und die Penalty-Zone.</p>
     <div class="instructions"><span><b>W A S D</b> Bewegen</span><span><b>MAUS</b> Umsehen</span><span><b>E</b> Interagieren</span></div>
     <button id="start" class="primary" type="button">Raum betreten</button><a href="/">Direkt zum Portfolio</a>
@@ -46,7 +62,7 @@
   <input id="project-input" class="station-text-input" type="text" maxlength="60" tabindex="-1" autocomplete="off" aria-label="Lokale Projektnotiz eingeben und mit Enter speichern">
   <div id="sofa-ui" class="sofa-ui" hidden><span>Auf der Couch</span><button id="sofa-stand" type="button">Aufstehen</button><small>Ziehen zum Umsehen · E oder Esc zum Aufstehen</small></div>
   <div id="station-ui" class="station-ui" hidden>
-    <span id="station-label">STATION</span><button id="station-back" type="button">Zurück in den Raum</button>
+    <span id="station-label">STATION</span><a id="board-open" href="/whiteboard/" hidden>3D-Projektboard ↗</a><button id="station-back" type="button">Zurück in den Raum</button>
   </div>
   <div id="station-actions" class="accessible-actions" hidden aria-label="Stationssteuerung">
     <button id="beat-play-action" type="button">Beat abspielen oder pausieren</button>
@@ -60,7 +76,7 @@
     <button id="penalty-close" class="secondary" type="button">Zurück</button>
   </div>
   <div id="error" class="overlay" hidden><div class="panel"><h2>Der Raum konnte nicht gestartet werden.</h2><p>Dein Browser unterstützt möglicherweise kein WebGL.</p><a href="/">Zum Portfolio</a></div></div>
-  <noscript><div class="overlay"><div class="panel"><h2>JavaScript ist für den Raum nötig.</h2><a href="/">Zum Portfolio</a></div></div></noscript>
-  <script type="module" src="/world/src/main.ts"></script>
+  <noscript><style>#intro{display:none!important}</style><div class="overlay"><div class="panel"><h2>JavaScript ist für den Raum nötig.</h2><a href="/">Zum Portfolio</a></div></div></noscript>
+  <script type="module" src="/i18n-start.js" data-i18n-entry="world"></script>
 </body>
 </html>

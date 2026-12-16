@@ -1,0 +1,18 @@
+/* Shared navigation for the 3D stations. */
+.station-navigation{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid #b4cfaa66;border-radius:999px;background:#10241ce8;box-shadow:0 10px 35px #06120cb8,inset 0 1px #fff2;backdrop-filter:blur(16px);pointer-events:auto}
+.station-navigation a{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:4px 14px 4px 5px;border-radius:999px;color:#e6f0e1;font-size:.74rem;font-weight:750;letter-spacing:.01em;white-space:nowrap;text-decoration:none;transition:background .2s,color .2s,transform .2s}
+.station-navigation .station-navigation__icon{display:grid;place-items:center;width:31px;height:31px;flex:none;border:1px solid #b5d1ac5c;border-radius:50%;background:#284633;color:#d9edce;font-size:1rem;line-height:1;transition:transform .2s}
+.station-navigation .station-navigation__back:hover{background:#365741}
+.station-navigation .station-navigation__back:hover .station-navigation__icon{transform:translateX(-2px)}
+.station-navigation .station-navigation__portfolio{padding:4px 5px 4px 15px;background:#cce1ba;color:#173020}
+.station-navigation .station-navigation__portfolio .station-navigation__icon{border-color:transparent;background:#284b31;color:#edf6e6}
+.station-navigation .station-navigation__portfolio:hover{background:#e2f0d2;color:#173020}
+.station-navigation .station-navigation__portfolio:hover .station-navigation__icon{transform:translate(2px,-2px)}
+.station-navigation a:focus-visible{outline:3px solid #eef6dd;outline-offset:3px}
+@media(max-width:700px){.station-navigation a{min-height:40px;padding-right:10px;gap:7px;font-size:.68rem}.station-navigation .station-navigation__portfolio{padding-left:11px}.station-navigation .station-navigation__icon{width:29px;height:29px}}
+@media(prefers-reduced-motion:reduce){.station-navigation a,.station-navigation .station-navigation__icon{transition:none}}
+
+/* Allow translated navigation labels to wrap rather than collide. */
+.station-navigation{max-width:calc(100vw - 60px)}
+.station-navigation a{min-width:0;white-space:normal;text-align:center}
+.station-navigation a span:not(.station-navigation__icon){overflow-wrap:anywhere}

@@ -603,3 +603,7 @@ body:not(.immersive) .skills-detail-page .skill-card + .skill-card {
   body:not(.immersive) .carousel-enabled .project-card { border-radius: 1.35rem; }
   body:not(.immersive) .project-card .case-study { margin-inline: 1rem; }
 }
+
+/* Long translated words should remain within the available reading column. */
+body:not(.immersive) .primary-nav a,body:not(.immersive) .world-menu summary{white-space:normal;overflow-wrap:anywhere}
+body:not(.immersive) .access-copy,body:not(.immersive) .legal-page,body:not(.immersive) .skills-detail-page{overflow-wrap:anywhere}

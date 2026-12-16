@@ -26,3 +26,7 @@ In der 3D-Ansicht wählen die Punkte am rechten Rand den Standort; die Linie zei
 - Nach der Veröffentlichung Canonical-URL, Weiterleitungen, Sitemap, E-Mail und Projektlinks prüfen. Leistung mit echten Nutzungsdaten und auf realen Geräten messen.
 
 Die lokalen WebP-Dateien in `public/project-images/` zeigen vorhandene Projektaufnahmen und -grafiken; die Migros-Prop-Hunt-Illustration ist als solche gekennzeichnet. Die Uhr-Aufnahme zeigt den geprüften Stand der öffentlichen Version. Aktualisierungen erfolgen in der jeweiligen Projektkarte in `index.html`.
+
+## Sprache
+
+Die Website verwendet Deutsch bei deutscher und Englisch bei englischer Browsersprache. Für andere Browsersprachen werden feste Website-Texte über Google Translate automatisch übersetzt und im Browser zwischengespeichert; bei einem Fehler wird Englisch angezeigt. Eigene Notizen und Zeichnungen werden nicht übertragen. Die automatische Auswahl benötigt JavaScript; ohne JavaScript wird die deutsche Leseansicht angezeigt.

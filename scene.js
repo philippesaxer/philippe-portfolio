@@ -1,3 +1,5 @@
+import { fitCanvasText, wrapCanvasText } from './canvas-text.js';
+import { t, format, isRTL } from './i18n.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -34,8 +36,16 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
     function cylinder(parent,r1,r2,h,material,x,y,z){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,32),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
     function tube(parent,points,radius,material){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,32,radius,10,false),material);mesh.castShadow=true;parent.add(mesh);return mesh;}
     function surface(w,h,draw){const source=document.createElement('canvas');source.width=w;source.height=h;const ctx=source.getContext('2d');const texture=new THREE.CanvasTexture(source);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());const refresh=()=>{draw(ctx,w,h);texture.needsUpdate=true;invalidate();};refresh();return {texture,refresh};}
-    function text(c,value,x,y,size,color='#f1f0e7',weight='400',font='system-ui'){c.fillStyle=color;c.font=`${weight} ${size}px ${font}`;c.fillText(value,x,y);}
-    function lines(c,value,x,y,max,size,color='#f1f0e7',lineHeight=1.35,weight='400'){c.font=`${weight} ${size}px system-ui`;c.fillStyle=color;let line='';for(const word of value.split(' ')){const next=line?`${line} ${word}`:word;if(c.measureText(next).width>max&&line){c.fillText(line,x,y);y+=size*lineHeight;line=word;}else line=next;}if(line)c.fillText(line,x,y);return y+size*lineHeight;}
+    function text(c,value,x,y,size,color='#f1f0e7',weight='400',font='system-ui'){
+      value=t(value);c.fillStyle=color;c.font=`${weight} ${size}px ${font}`;
+      const available=c.textAlign==='center'?Math.min(x,c.canvas.width-x)*2-20:c.textAlign==='right'?x-20:c.canvas.width-x-20;
+      fitCanvasText(c,value,x,y,available);
+    }
+    function lines(c,value,x,y,max,size,color='#f1f0e7',lineHeight=1.35,weight='400',bottom=c.canvas.height-20){
+      value=t(value);c.font=`${weight} ${size}px system-ui`;c.fillStyle=color;
+      const maxLines=Math.max(1,Math.floor((bottom-y)/(size*lineHeight))+1);
+      return wrapCanvasText(c,value,x,y,max,size*lineHeight,maxLines);
+    }
     const woodMap=surface(1024,512,(c,w,h)=>{c.fillStyle='#88684c';c.fillRect(0,0,w,h);let seed=73;const rand=()=>{seed=seed*16807%2147483647;return seed/2147483647;};for(let i=0;i<1100;i++){const y=rand()*h;c.strokeStyle=`rgba(${rand()>.5?'40,25,14':'235,198,147'},${.015+rand()*.06})`;c.lineWidth=.4+rand()*2;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(w*.33,y+rand()*8-4,w*.7,y+rand()*10-5,w,y+rand()*6-3);c.stroke();}}).texture;
     const wood=mat(0xffffff,{map:woodMap,roughness:.8}),room=new THREE.Group();scene.add(room);
     // Keep the room in shadow while allowing a muted pool of light behind the desk.
@@ -57,7 +67,7 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
         text(c,'Hallo, ich bin Philippe!',90,230,128,'#f1f0e7','700');
         let y=350;y=lines(c,'Informatik EFZ – Applikationsentwicklung',90,y,1840,84,'#f1f0e7',1.16)+20;
         y=lines(c,'Bei Migros lerne ich Software zu entwickeln. KI und Spiele interessieren mich.',90,y,1840,84,'#f1f0e7',1.16)+28;
-        text(c,`${projects.length} Projekte  /  ${skills.length} Bereiche`,90,y,78,'#dfcbaa','700');
+        text(c,format('{0} Projekte  /  {1} Bereiche',projects.length,skills.length),90,y,78,'#dfcbaa','700');
         text(c,'SCROLLEN, UM MEHR ZU ENTDECKEN',90,920,55,'#f1f0e7','700');c.fillStyle='#345a3e';c.fillRect(90,970,700,130);text(c,'LESEANSICHT  ↗',130,1055,64,'#f1f0e7','700');return;
       }
       text(c,'ÜBER MICH',130,205,31,'#dfcbaa','700');text(c,'Hallo, ich bin',130,345,96,'#f1f0e7','700');text(c,'Philippe!',130,455,110,'#dfcbaa','700');
@@ -117,7 +127,7 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
       while(c.measureText(project[0]).width>1380 && titleSize>68){titleSize-=4;c.font=`700 ${titleSize}px system-ui`;}
       text(c,project[0],95,405,titleSize,'#172d20','700');
       c.fillStyle='#9bad9e';c.fillRect(95,455,1410,4);
-      lines(c,project[2],95,560,1400,75,'#203429',1.28,'500');
+      lines(c,project[2],95,560,1400,75,'#203429',1.28,'500',1030);
       c.fillStyle='#e3dccb';c.fillRect(95,1060,1410,105);
       text(c,'PROJEKTERKLÄRUNG ÖFFNEN  ↗',130,1130,54,'#173d23','700');
       text(c,'←  VORHERIGE',95,1335,55,page>0?'#254c32':'#536b58','700');
@@ -137,7 +147,7 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
     ];
     notes.forEach((entry,i)=>{
       const x=1.49+i*.68;rounded(board,.58,.74,.025,.01,mat(i===1?0xe1c995:0xd2ddac),x,1.49,-1.985);
-      const noteMap=surface(512,640,(c,w,h)=>{c.fillStyle=i===1?'#e5d2a6':'#dce5b8';c.fillRect(0,0,w,h);text(c,entry[0],38,115,47,'#314a31','700');lines(c,entry[1],38,205,435,50,'#253e2a',1.28);});
+      const noteMap=surface(512,640,(c,w,h)=>{c.fillStyle=i===1?'#e5d2a6':'#dce5b8';c.fillRect(0,0,w,h);text(c,entry[0],38,115,47,'#314a31','700');lines(c,entry[1],38,205,435,50,'#253e2a',1.28,'400',600);});
       const face=new THREE.Mesh(new THREE.PlaneGeometry(.54,.7),new THREE.MeshBasicMaterial({map:noteMap.texture,toneMapped:false}));face.position.set(x,1.49,-1.966);board.add(face);
     });
     // Contact is direct: the phone opens the visitor's email app.
@@ -147,7 +157,7 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
       c.fillStyle='#e8f3e8';c.fillRect(0,0,w,h);
       text(c,phoneTime,70,96,56,'#102a1b','700');c.fillStyle='#9dbba3';c.fillRect(65,145,894,3);
       text(c,'HALLO!',70,280,55,'#21462d','700');text(c,'Schreib mir.',70,410,100,'#102a1b','700');
-      lines(c,'Fragen, Projekte oder Austausch: Ich freue mich auf deine Nachricht.',70,570,860,58,'#173d23',1.35);
+      lines(c,'Fragen, Projekte oder Austausch: Ich freue mich auf deine Nachricht.',70,570,860,58,'#173d23',1.35,'400',890);
       c.fillStyle='#163a23';c.fillRect(70,920,880,170);text(c,'E-MAIL SCHREIBEN  ↗',105,1028,49,'#ffffff','700');
       text(c,'philippesaxer8@gmail.com',70,1220,52,'#102a1b','700');
       lines(c,'Impressum und Datenschutz findest du in der Leseansicht.',70,1440,860,48,'#173d23',1.3);
