@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/world/station-nav.css">
   <noscript><style>.stage-content{position:static!important;width:auto!important;height:auto!important;clip:auto!important;overflow:visible!important;white-space:normal!important}.stage{height:auto!important;min-height:0!important;padding:7rem 2rem 2rem!important}#board-tools,.scene-nav{display:none!important}</style></noscript>
 </head>
-<body>
+<body data-i18n-entry="board">
   <canvas id="board-scene" aria-label="Dreidimensionales Ideenboard mit Projektnotizen"></canvas>
   <header class="topbar">
     <nav class="station-navigation" aria-label="Navigation"><a class="station-navigation__back" href="/world/"><span class="station-navigation__icon" aria-hidden="true">←</span><span>Zum Raum</span></a><a class="station-navigation__portfolio" href="/"><span>Portfolio</span><span class="station-navigation__icon" aria-hidden="true">↗</span></a></nav>
@@ -25,7 +25,7 @@
     <a href="#notizen" aria-label="Deine Ideen"><span>Deine Ideen</span></a>
   </nav>
   <main id="journey">
-    <section class="stage" id="start"><div class="stage-content"><h1>Ideen, die weitergehen.</h1><p>Willkommen an meinem Projektboard. Scrolle durch die Ideen und entdecke meine aktuellen Projekte.</p></div></section>
+    <section class="stage" id="start"><div class="stage-content"><h1>Projekte, an denen ich aktuell arbeite.</h1></div></section>
     <section class="stage" id="welt"><div class="stage-content"><h2>Meine 3D-Welt</h2><p>Ein interaktiver Raum für Portfolio, Musik und Fussball.</p><a href="/world/">Die Welt betreten</a></div></section>
     <section class="stage" id="mystudy"><div class="stage-content"><h2>MyStudy</h2><p>Digitale Hilfetickets und Kommunikation im Unterricht.</p><a href="/#projekte">Mehr Projekte ansehen</a></div></section>
     <section class="stage" id="srce"><div class="stage-content"><h2>Srce za bližnje</h2><p>Einsatzzeiten für Freiwillige einfach erfassen.</p><a href="/#projekte">Mehr Projekte ansehen</a></div></section>
@@ -37,6 +37,6 @@
     <button id="marker-clear" type="button">Zeichnung löschen</button>
     <p id="marker-status" role="status"></p>
   </div>
-  <script type="module" src="/i18n-start.js" data-i18n-entry="board"></script>
+  <script type="module" src="/i18n-start.js"></script>
 </body>
 </html>

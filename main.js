@@ -297,7 +297,6 @@ if (!location.hash) showScene({automatic: true});
 
 // The return link is only present when arriving from the 3D world.
 if (new URLSearchParams(location.search).get('mode') === 'game') {
-  document.querySelector('.scene-world-link')?.setAttribute('hidden', '');
   const worldReturn = document.createElement('a');
 
   worldReturn.href = '/world/?spawn=desk';

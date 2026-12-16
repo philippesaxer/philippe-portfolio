@@ -8,5 +8,5 @@ const entries = {
   beats: () => import('./beatmanager/studio.ts'),
   board: () => import('./whiteboard/board.ts')
 };
-const page = document.querySelector('script[data-i18n-entry]')?.getAttribute('data-i18n-entry');
+const page = document.body.dataset.i18nEntry;
 prepareLanguage().catch(() => {}).then(() => entries[page]?.());

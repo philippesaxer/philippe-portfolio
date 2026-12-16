@@ -348,6 +348,7 @@ const english = {
   "Überblick":"Overview",
   "Deine Ideen":"Your ideas",
   "Deine Ideen.":"Your ideas.",
+  "Projekte, an denen ich aktuell arbeite.":"Projects I'm currently working on.",
   "Ideen, die weitergehen.":"Ideas in motion.",
   "Willkommen an meinem Projektboard. Scrolle durch die Ideen und entdecke meine aktuellen Projekte.":"Welcome to my project board. Scroll through the ideas and discover my current projects.",
   "Meine 3D-Welt":"My 3D world",

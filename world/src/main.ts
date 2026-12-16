@@ -146,6 +146,7 @@ function stationTarget(which:'beats'|'board'){
     :{position:new THREE.Vector3(0,2.2,6.099-boardDistance),yaw:Math.PI,pitch:0,fov:55};
 }
 function enterStation(which:'beats'|'board'){
+  if(which==='board'){location.href='/whiteboard/';return;}
   stationReturn.position.copy(room.camera.position);stationReturn.yaw=yaw;stationReturn.pitch=pitch;stationReturn.fov=room.camera.fov;
   activeStation=which;state='transition';room.focusMode=true;keys.clear();touchKeys.clear();hud.hidden=true;document.exitPointerLock?.();
   const target=stationTarget(which);
