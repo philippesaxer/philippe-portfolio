@@ -8,7 +8,7 @@ let remoteTranslations = null;
 
 const english = {
   "Goofy Ahh Penalties spielen":"Play Goofy Ahh Penalties",
-  "Ein Fussballtor und eine Spieltafel führen zu Goofy Ahh Penalties, entwickelt von Philippe Saxer und Florian Halter.":"A football goal and game display lead to Goofy Ahh Penalties, developed by Philippe Saxer and Florian Halter.",
+  "Neben einem kleinen Fussballstadion hängen drei Fotos von Philippe beim FC Brugg. Das Stadion führt zu Goofy Ahh Penalties, entwickelt von Philippe Saxer und Florian Halter.":"Three photos of Philippe playing for FC Brugg hang beside a small football stadium. The stadium leads to Goofy Ahh Penalties, developed by Philippe Saxer and Florian Halter.",
   "Entdecke meinen Arbeitsplatz, die Beat-Ecke und Goofy Ahh Penalties.":"Explore my workspace, beat corner and Goofy Ahh Penalties.",
   "Entwickelt von Philippe Saxer und Florian Halter":"Developed by Philippe Saxer and Florian Halter",
   "JETZT SPIELEN":"PLAY NOW",

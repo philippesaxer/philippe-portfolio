@@ -270,7 +270,7 @@ function move(dt: number, time: number) {
   const length = Math.hypot(forward, side) || 1;
   const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) / length * dt * 2.7;
   const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) / length * dt * 2.7;
-  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.9 && Math.abs(z) < 1.9) || (x < -4.88 && z > 2.5 && z < 5.5) || (x > 2.05 && x < 5.05 && z > 4.78) || Math.hypot(x - 5.5, z + 4.6) < .62 || Math.hypot(x + 5.5, z + 4.75) < .56;
+  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.9 && Math.abs(z) < 1.9) || (x > 1.72 && x < 5.75 && Math.abs(z) > 2.07 && Math.abs(z) < 2.96) || (x < -4.88 && z > 2.5 && z < 5.5) || (x > 2.05 && x < 5.05 && z > 4.78) || Math.hypot(x - 5.5, z + 4.6) < .62 || Math.hypot(x + 5.5, z + 4.75) < .56;
   const p = room.camera.position;
   const oldX=p.x,oldZ=p.z;
   if (!collides(p.x + dx, p.z)) p.x += dx;

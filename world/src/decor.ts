@@ -66,42 +66,48 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   const plants = [plant(5.5, -4.6, 1.12), plant(-5.5, -4.75, .95)];
   const furnishingsReady = upgradeFurnishings(scene, { shelf, bench, plants });
 
-  // A stadium-style game poster keeps the goal as a landmark for the external game.
+  // Football gallery on the wall next to the goal, facing into the room.
   const gallery = new THREE.Group(); gallery.position.set(6.055, 0, 3.45); gallery.rotation.y = -Math.PI / 2; scene.add(gallery);
-  const frame = new THREE.MeshStandardMaterial({ color: 0x101528, roughness: .55, metalness: .25 });
-  box(gallery, 2.95, 2.1, .10, frame, 0, 2.03, 0, .035);
-  const canvas = document.createElement('canvas'); canvas.width = 1600; canvas.height = 1120;
+  const frame = new THREE.MeshStandardMaterial({ color: 0x382f27, roughness: .68 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0xe7e1ce, roughness: .95 });
+  const paths = ['action.webp', 'portrait.webp', 'match.webp'];
+  const loader = new THREE.TextureLoader();
+  const photoLoads = paths.map((path, index) => {
+    const x = (index - 1) * 1.0;
+    box(gallery, .85, 1.18, .07, frame, x, 2.15, 0, .015);
+    box(gallery, .79, 1.12, .012, mat, x, 2.15, .041);
+    return new Promise<void>(resolve => {
+      const timeout = window.setTimeout(() => { console.warn('Foto lädt verzögert:', path); resolve(); }, 8000);
+      loader.load('/world-assets/fc-brugg/' + path, texture => {
+        window.clearTimeout(timeout); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
+        const photo = new THREE.Mesh(new THREE.PlaneGeometry(.72, .96), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
+        photo.position.set(x, 2.15, .048); gallery.add(photo); resolve();
+      }, undefined, () => { window.clearTimeout(timeout); console.warn('Foto konnte nicht geladen werden:', path); resolve(); });
+    });
+  });
+  box(gallery, 2.85, .47, .07, darkWood, 0, 1.24, 0, .025);
+  const canvas = document.createElement('canvas'); canvas.width = 2048; canvas.height = 340;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, 1600, 1120);
-  ctx.fillStyle = '#17284a'; ctx.beginPath(); ctx.moveTo(0, 780); ctx.lineTo(1600, 530); ctx.lineTo(1600, 1120); ctx.lineTo(0, 1120); ctx.fill();
-  ctx.fillStyle = '#ffd23a'; ctx.fillRect(0, 0, 1600, 30); ctx.fillRect(0, 1090, 1600, 30);
-  ctx.fillStyle = '#ffd23a'; ctx.font = '800 62px system-ui'; ctx.fillText('GOOFY AHH', 90, 145);
-  ctx.fillStyle = '#ffffff'; ctx.font = '900 175px system-ui'; fitCanvasText(ctx, 'PENALTIES', 80, 335, 1440);
-  ctx.fillStyle = '#b9c9e9'; ctx.font = '600 45px system-ui'; fitCanvasText(ctx, t('Entwickelt von Philippe Saxer und Florian Halter'), 90, 425, 1420);
-  // A playful ball, inspired by the game's expressive mascot.
-  ctx.save(); ctx.translate(1250, 720); ctx.rotate(.15);
-  ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = '#0b1020'; ctx.lineWidth = 20;
-  ctx.beginPath(); ctx.arc(0, 0, 210, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-67, -40, 54, 68, 0, 0, Math.PI * 2); ctx.ellipse(68, -40, 54, 68, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#0b1020'; ctx.beginPath(); ctx.arc(-55, -30, 21, 0, Math.PI * 2); ctx.arc(55, -30, 21, 0, Math.PI * 2); ctx.fill();
-  ctx.lineWidth = 18; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 20, 100, .2, Math.PI - .2); ctx.stroke(); ctx.restore();
-  ctx.fillStyle = '#ffd23a'; ctx.fillRect(90, 760, 650, 155);
-  ctx.fillStyle = '#0b1020'; ctx.font = '900 68px system-ui'; fitCanvasText(ctx, t('JETZT SPIELEN') + '  ↗', 130, 860, 570);
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
-  const poster = new THREE.Mesh(new THREE.PlaneGeometry(2.83, 1.98), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
-  poster.position.set(0, 2.03, .055); gallery.add(poster);
+  ctx.fillStyle = '#233b2d'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#bcd2b2'; ctx.font = '700 46px system-ui'; fitCanvasText(ctx,t('FUSSBALL / FC BRUGG'),85,105,1880);
+  ctx.fillStyle = '#f3f1e6'; ctx.font = '600 68px system-ui'; fitCanvasText(ctx,t('Ich spiele mit Leidenschaft Fussball beim FC Brugg.'),85,235,1880);
+  const label = new THREE.CanvasTexture(canvas); label.colorSpace = THREE.SRGBColorSpace; label.anisotropy = 8;
+  const labelMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.74, .40), new THREE.MeshBasicMaterial({ map: label, toneMapped: false }));
+  labelMesh.position.set(0, 1.24, .038); gallery.add(labelMesh);
+  const pictureLight = new THREE.PointLight(0xffe7c5, 8, 5, 2); pictureLight.position.set(4.65, 2.8, 3.45); scene.add(pictureLight);
+
 
   // A scoreboard above the goal makes the station recognisable from across the room.
   const scoreboard = new THREE.Group(); scoreboard.position.set(6.055, 2.75, 0); scoreboard.rotation.y = -Math.PI / 2; scene.add(scoreboard);
-  box(scoreboard, 3.45, .62, .10, frame, 0, 0, 0, .025);
+  const scoreboardFrame = new THREE.MeshStandardMaterial({ color: 0x101528, roughness: .55, metalness: .25 });
+  box(scoreboard, 3.45, .62, .10, scoreboardFrame, 0, 0, 0, .025);
   const sign = document.createElement('canvas'); sign.width = 1536; sign.height = 256;
   const signCtx = sign.getContext('2d')!; signCtx.fillStyle = '#0b1020'; signCtx.fillRect(0, 0, 1536, 256);
   signCtx.fillStyle = '#ffd23a'; signCtx.fillRect(0, 0, 1536, 15); signCtx.fillRect(0, 241, 1536, 15);
-  signCtx.textAlign = 'center'; signCtx.fillStyle = '#fff'; signCtx.font = '900 103px system-ui'; signCtx.fillText('GOOFY AHH PENALTIES', 768, 156, 1430);
+  signCtx.textAlign = 'center'; signCtx.fillStyle = '#fff'; signCtx.font = '900 88px system-ui'; signCtx.fillText('GOOFY AHH PENALTIES', 768, 112, 1430);
+  signCtx.fillStyle = '#ffd23a'; signCtx.font = '600 37px system-ui'; signCtx.fillText(t('Entwickelt von Philippe Saxer und Florian Halter'), 768, 190, 1400);
   const signTexture = new THREE.CanvasTexture(sign); signTexture.colorSpace = THREE.SRGBColorSpace; signTexture.anisotropy = 8;
   const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.34, .51), new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false }));
   signMesh.position.z = .055; scoreboard.add(signMesh);
-  const pictureLight = new THREE.PointLight(0xffd23a, 7, 5, 2); pictureLight.position.set(4.65, 2.8, 3.45); scene.add(pictureLight);
-
-  return furnishingsReady.then(() => undefined);
+  return Promise.all([...photoLoads, furnishingsReady]).then(() => undefined);
 }

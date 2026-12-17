@@ -103,6 +103,55 @@ export class FootballArea {
     };
     const box = (x: number, y: number, z: number, w: number, h: number, d: number, material: THREE.Material) =>
       mesh(new THREE.BoxGeometry(w,h,d), material, x,y,z);
+    // The pitch sits inside a small stadium, with stands on both touchlines.
+    const stand = new THREE.MeshStandardMaterial({color:0x263446,roughness:.82});
+    const fascia = new THREE.MeshStandardMaterial({color:0x10182d,roughness:.65});
+    const gold = new THREE.MeshStandardMaterial({color:0xffd23a,roughness:.58});
+    const seatGeometry = new THREE.BoxGeometry(.17,.13,.15);
+    const seatMaterial = new THREE.MeshStandardMaterial({roughness:.72});
+    const seats = new THREE.InstancedMesh(seatGeometry,seatMaterial,90);
+    const seatTransform = new THREE.Object3D();
+    const seatColors = [new THREE.Color(0x253a68),new THREE.Color(0xffd23a),new THREE.Color(0xecead8)];
+    let seatIndex=0;
+    for (const side of [-1,1]) {
+      // Each row rises away from the field; the open end faces the room.
+      for (let row=0; row<3; row++) {
+        const z=side*(2.22+row*.24), top=.18+row*.18;
+        box(4.52,top/2,z,4.10,top,.25,stand);
+        for (let column=0; column<15; column++) {
+          seatTransform.position.set(2.65+column*.265,top+.07,z);
+          seatTransform.rotation.set(0,0,0); seatTransform.updateMatrix();
+          seats.setMatrixAt(seatIndex,seatTransform.matrix);
+          seats.setColorAt(seatIndex,seatColors[(column+row*2+(side>0?1:0))%seatColors.length]);
+          seatIndex++;
+        }
+      }
+      // Low advertising boards frame the grass without hiding the goal.
+      box(4.52,.19,side*2.08,4.10,.32,.06,fascia);
+      box(4.52,.35,side*2.045,4.10,.035,.018,gold);
+      // An overhanging roof and slim supports give the stands a stadium silhouette.
+      box(4.52,1.12,side*2.50,4.25,.09,.92,fascia);
+      box(4.52,1.06,side*2.045,4.25,.045,.055,gold);
+      for (const x of [2.56,6.48]) {
+        if (side>0 && x>6) continue; // Keep the adjacent photo gallery unobstructed.
+        box(x,.56,side*2.78,.055,1.12,.055,frame);
+      }
+    }
+    seats.instanceMatrix.needsUpdate=true; if(seats.instanceColor)seats.instanceColor.needsUpdate=true;
+    seats.castShadow=true; seats.receiveShadow=true; scene.add(seats);
+
+    // Floodlight towers make the football corner read as a stadium.
+    const lampHousing = new THREE.MeshStandardMaterial({color:0x172137,roughness:.55});
+    const lamp = new THREE.MeshBasicMaterial({color:0xffefb6});
+    for (const x of [2.60,6.42]) for (const side of [-1,1]) {
+      if (side>0 && x>6) continue;
+      const z=side*2.78;
+      box(x,1.28,z,.075,2.56,.075,frame);
+      box(x,2.67,z,.58,.27,.14,lampHousing);
+      for (let i=0;i<4;i++) box(x-.20+i*.135,2.67,z-side*.078,.09,.15,.025,lamp);
+    }
+    const arenaLight = new THREE.PointLight(0xffe8a9,9,7,2);
+    arenaLight.position.set(4.5,2.8,0); scene.add(arenaLight);
     // Carpet and markings all touch the floor, facing the right-hand wall.
     box(4.58, .025, 0, 4.46, .05, 4.16, edge);
     const field = mesh(new THREE.PlaneGeometry(4.36, 4.06), new THREE.MeshStandardMaterial({map:turfTexture(), roughness:1}), 4.58, .051, 0);
