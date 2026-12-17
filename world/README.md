@@ -9,11 +9,11 @@ Im Projekt-Hauptordner:
 Die Vorschau läuft unter http://localhost:5173/world/. Der gemeinsame Build enthält die Hauptseite und alle Stationen; der bestehende GitHub-Pages-Workflow veröffentlicht sie beim nächsten Deployment.
 
 Direkte Adressen:
-- /fussball/ – Penalty
+- /fussball/ und /world/football/ – Weiterleitung zu Goofy Ahh Penalties
 - /beatmanager/ – Beat-Station
 - /whiteboard/ – Projektboard
 
-Die direkten Adressen öffnen die jeweilige Station ohne zusätzlichen Startbildschirm. Die Stationen sind auch direkt im Raum erreichbar. Desktop: WASD oder Pfeiltasten bewegen, Maus umsehen, E interagieren und Leertaste springen. Auf dem Handy mit Richtungstasten bewegen, mit „Springen“ springen und auf der Szene ziehen. In den 3D-Stationen die Schaltflächen auf dem Bildschirm anklicken oder antippen; Escape oder „Zurück in den Raum“ beendet die Ansicht. In der Beat-Station funktionieren zusätzlich Leertaste, Pfeiltasten und F für eine lokale Datei. Auf dem Projektboard öffnet N die Eingabe einer lokalen Notiz. Mit /world/?spawn=desk entfällt das Intro.
+Die Fussball-Adressen und die Station im Raum führen zu Goofy Ahh Penalties, entwickelt von Philippe Saxer und Florian Halter. Die anderen direkten Adressen öffnen die jeweilige Station ohne zusätzlichen Startbildschirm. Die Stationen sind auch direkt im Raum erreichbar. Desktop: WASD oder Pfeiltasten bewegen, Maus umsehen, E interagieren und Leertaste springen. Auf dem Handy mit Richtungstasten bewegen, mit „Springen“ springen und auf der Szene ziehen. In den 3D-Stationen die Schaltflächen auf dem Bildschirm anklicken oder antippen; Escape oder „Zurück in den Raum“ beendet die Ansicht. In der Beat-Station funktionieren zusätzlich Leertaste, Pfeiltasten und F für eine lokale Datei. Auf dem Projektboard öffnet N die Eingabe einer lokalen Notiz. Mit /world/?spawn=desk entfällt das Intro.
 
 ## Beats und Projekte
 

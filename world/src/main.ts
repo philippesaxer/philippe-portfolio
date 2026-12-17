@@ -1,11 +1,10 @@
-import { translateDocument, t, format } from '../../i18n.js';
+import { translateDocument, t } from '../../i18n.js';
 translateDocument();
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { Room } from './room';
 import { FallScene } from './fall';
 import { loadWorldModels } from './assets';
-import { BALL_START, BALL_RADIUS, GOAL_HALF_WIDTH, GOAL_HEIGHT, FOOTBALL_OFFSET } from './football';
 import { roomObjects, type StationId } from './data';
 
 const $ = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -18,13 +17,13 @@ const touch=matchMedia('(pointer: coarse)').matches;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const routePart=location.pathname.split('/').filter(Boolean).pop();
 if(routePart==='beats')location.replace('/beatmanager/');
-const directStation: 'penalty'|'beats'|'board'|null =
-  (routePart==='football'||routePart==='fussball')?'penalty':(routePart==='beats'||routePart==='beatmanager')?'beats':(routePart==='projects'||routePart==='whiteboard')?'board':null;
+const directStation: 'beats'|'board'|null =
+  (routePart==='beats'||routePart==='beatmanager')?'beats':(routePart==='projects'||routePart==='whiteboard')?'board':null;
 let room:Room;
 try { room=new Room(canvas); } catch(error) { console.error(error);intro.hidden=true;$('error').hidden=false;throw error; }
 room.camera.position.set(0,1.65,query.get('spawn')==='desk'||directStation?-.3:2.8);
 room.camera.rotation.order='YXZ';
-type State='intro'|'welcome'|'playing'|'panel'|'penalty'|'station'|'seated'|'transition';
+type State='intro'|'welcome'|'playing'|'panel'|'station'|'seated'|'transition';
 let state:State='intro', assetsReady=false, waitingForAssets=false;
 const useIntro=!directStation&&query.get('spawn')!=='desk'&&!reduced;
 intro.dataset.mode=useIntro?'journey':'loading';
@@ -38,7 +37,7 @@ const stationReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
 const sofaReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
 const keys=new Set<string>(),touchKeys=new Set<string>();
 const clock=new THREE.Clock(),raycaster=new THREE.Raycaster();
-let lastStep=0,goals=0,attempts=0,streak=0;
+let lastStep=0;
 const eyeHeight=1.65,jumpGravity=14.4;
 let jumpHeight=0,jumpVelocity=0,landingDip=0,walkPhase=0,walkAmount=0;
 function resetMovementAnimation(){
@@ -48,9 +47,6 @@ function jump(){
   if(state!=='playing'||jumpHeight>0||jumpVelocity!==0)return;
   jumpVelocity=reduced?2.6:4.2;
 }
-let flight:null|{elapsed:number;duration:number;velocity:THREE.Vector3;keeperTarget:number}=null;
-let resetTimer:ReturnType<typeof setTimeout>|null=null;
-const penaltyReturn={position:new THREE.Vector3(),yaw:0,pitch:0};
 let audioContext:AudioContext|null=null;
 
 void Promise.all([loadWorldModels(room,()=>{}),room.decorReady]).then(()=>{
@@ -81,7 +77,7 @@ function showWelcome() {
   room.camera.fov=75;room.camera.updateProjectionMatrix();
   if(directStation&&firstEntry){
     firstEntry=false;welcome.hidden=true;state='playing';
-    if(directStation==='penalty')startPenalty();else enterStation(directStation);
+    enterStation(directStation);
     return;
   }
   welcome.hidden=false;state='welcome';
@@ -110,7 +106,7 @@ function begin() {
   welcome.hidden=true;settings.hidden=true;tone(330);
   if(firstEntry&&directStation){
     firstEntry=false;state='playing';
-    if(directStation==='penalty')startPenalty();else enterStation(directStation);
+    enterStation(directStation);
     return;
   }
   firstEntry=false;state='playing';hud.hidden=false;lockPointer();
@@ -184,14 +180,12 @@ let lastTouch:{x:number;y:number}|null=null;
 canvas.addEventListener('pointerdown',event=>{
   if(state==='seated'){lastTouch={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);return;}
   if(state==='station'){event.preventDefault();stationHit(event);return;}
-  if(state==='penalty'){event.preventDefault();if(!flight&&aimFromPointer(event))shootPenalty();return;}
   if(state!=='playing')return;
   if(touch)lastTouch={x:event.clientX,y:event.clientY};
   else if(document.pointerLockElement===canvas)interact();else lockPointer();
 });
 canvas.addEventListener('pointermove',event=>{
   if(state==='seated'&&lastTouch){yaw-=(event.clientX-lastTouch.x)*.006;pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006,-1.0,1.0);lastTouch={x:event.clientX,y:event.clientY};return;}
-  if(state==='penalty'&&!touch&&!flight){aimFromPointer(event);return;}
   if(!touch||!lastTouch||state!=='playing')return;
   yaw-=(event.clientX-lastTouch.x)*.006;
   pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006,-1.25,1.25);
@@ -216,22 +210,6 @@ window.addEventListener('keydown',event=>{
     }else if(activeStation==='board'&&event.code==='KeyN'&&!room.board.editing){event.preventDefault();room.board.beginEdit();}
     return;
   }
-  if(state==='penalty'){
-    if(event.key==='Escape'){event.preventDefault();closePenalty();return;}
-    if((event.target as HTMLElement)?.closest('button') && ['Space','Enter'].includes(event.code))return;
-    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Enter'].includes(event.code)){
-      event.preventDefault();
-      if(event.code==='Space'||event.code==='Enter')shootPenalty();
-      else if(!flight){
-        if(event.code==='ArrowLeft')aimZ=Math.max(-1.4,aimZ-.12);
-        if(event.code==='ArrowRight')aimZ=Math.min(1.4,aimZ+.12);
-        if(event.code==='ArrowUp')aimY=Math.min(1.86,aimY+.10);
-        if(event.code==='ArrowDown')aimY=Math.max(.23,aimY-.10);
-        updateAim();
-      }
-    }
-    return;
-  }
   if(state!=='playing')return;
   if(event.code==='Space'){
     if(document.pointerLockElement!==canvas&&(event.target as HTMLElement)?.closest('button'))return;
@@ -252,7 +230,7 @@ function interact(){
     state='transition';document.exitPointerLock?.();hud.hidden=true;
     const destination=new URL('/',location.origin);destination.searchParams.set('mode','game');
     gsap.to(room.camera.position,{x:-.25,y:1.95,z:-4.75,duration:reduced?0:1.15,ease:'power2.inOut',onComplete:()=>{location.href=destination.href;}});
-  }else if(nearest==='penalty')startPenalty();
+  }else if(nearest==='penalty')location.href='https://pozitunu.cyon.site/';
   else if(nearest==='beats')location.href='/beatmanager/';
   else if(nearest==='sofa')sitDown();
   else enterStation(nearest);
@@ -286,103 +264,6 @@ quality.value=touch?'performance':'high';room.setQuality(quality.value);
 quality.addEventListener('change',()=>room.setQuality(quality.value));
 $('sound-toggle').addEventListener('click',()=>{muted=!muted;beatAudio.muted=muted;$('sound-toggle').textContent=t(muted?'Ton: aus':'Ton: an');});
 
-$('penalty-help').textContent=t(touch?'Tippe auf das Tor, um zu schiessen.':'Klicke ins Tor. Pfeiltasten und Leertaste funktionieren ebenfalls.');
-const goalPlane=new THREE.Plane(new THREE.Vector3(-1,0,0),5.87+FOOTBALL_OFFSET);
-const gravity=9.81;
-let aimZ=0,aimY=1.05,shotReady=true;
-
-
-function updateAim(){room.football.aim(aimZ,aimY);}
-function aimFromPointer(event:PointerEvent):boolean{
-  if(state!=='penalty'||flight||!shotReady)return false;
-  const bounds=canvas.getBoundingClientRect();
-  const point=new THREE.Vector2((event.clientX-bounds.left)/bounds.width*2-1,-((event.clientY-bounds.top)/bounds.height*2-1));
-  room.camera.rotation.set(pitch,yaw,0);room.camera.updateMatrixWorld();
-  raycaster.setFromCamera(point,room.camera);
-  const hit=raycaster.ray.intersectPlane(goalPlane,new THREE.Vector3());
-  if(!hit||Math.abs(hit.z)>GOAL_HALF_WIDTH||hit.y<0||hit.y>GOAL_HEIGHT)return false;
-  aimZ=THREE.MathUtils.clamp(hit.z,-1.4,1.4);
-  aimY=THREE.MathUtils.clamp(hit.y,.23,1.86);
-  updateAim();return true;
-}
-function startPenalty(){
-  penaltyReturn.position.copy(room.camera.position);penaltyReturn.position.y=eyeHeight;penaltyReturn.yaw=yaw;penaltyReturn.pitch=pitch;resetMovementAnimation();
-  state='penalty';keys.clear();touchKeys.clear();document.exitPointerLock?.();hud.hidden=true;$('penalty').hidden=false;
-  room.camera.position.set(1.10+FOOTBALL_OFFSET,1.65,0);yaw=-Math.PI/2;pitch=-.19;
-  room.camera.rotation.set(pitch,yaw,0);room.camera.updateMatrixWorld();
-  if(resetTimer)clearTimeout(resetTimer);
-  gsap.killTweensOf(room.football.ball.position);
-  room.football.reset();room.football.marker.visible=true;
-  aimZ=0;aimY=1.05;updateAim();flight=null;shotReady=true;
-  $('penalty-status').textContent=t('Wähle dein Ziel.');
-}
-function closePenalty(){
-  if(resetTimer)clearTimeout(resetTimer);
-  flight=null;gsap.killTweensOf(room.football.ball.position);
-  room.football.reset();room.football.marker.visible=false;
-  $('penalty').hidden=true;
-  room.camera.position.copy(penaltyReturn.position);yaw=penaltyReturn.yaw;pitch=penaltyReturn.pitch;
-  begin();
-}
-$('penalty-close').addEventListener('click',closePenalty);
-function shootPenalty(){
-  if(flight||state!=='penalty'||!shotReady)return;
-  const duration=.72,targetZ=aimZ,targetY=aimY;
-  flight={elapsed:0,duration,
-    velocity:new THREE.Vector3((room.football.goalX-BALL_START.x)/duration,
-      (targetY-BALL_START.y+.5*gravity*duration*duration)/duration,targetZ/duration),
-    keeperTarget:THREE.MathUtils.clamp(targetZ*.65+(Math.random()-.5)*1.2,-1.1,1.1)};
-  room.football.marker.visible=false;shotReady=false;
-  $('penalty-status').textContent=t('Der Ball fliegt …');tone(160,.15);
-}
-function outcomeSound(result:'goal'|'saved'|'miss'){
-  if(muted)return;
-  const notes=result==='goal'?[330,440,550]:result==='saved'?[180,130]:[180,145];
-  notes.forEach((frequency,index)=>setTimeout(()=>tone(frequency,result==='goal' ? .16 : .12),index*100));
-}
-function finishShot(result:'goal'|'saved'|'miss'){
-  attempts++;
-  const details={goal:'Tor! Starker Schuss.',saved:'Der Torwart hält.',miss:'Knapp vorbei.'};
-  room.football.celebrate(result,room.football.ball.position.clone());outcomeSound(result);
-  if(result==='goal'){
-    goals++;streak++;
-    gsap.to(room.football.ball.position,{x:6.6,y:Math.max(.3,room.football.ball.position.y-.45),duration:.6,ease:'power2.out'});
-  }else{
-    streak=0;
-    if(result==='saved')gsap.to(room.football.ball.position,{x:5.1,y:BALL_START.y,duration:.55,ease:'power2.out'});
-    else gsap.to(room.football.ball.position,{x:5.1,y:BALL_START.y,duration:.8,ease:'power2.out'});
-  }
-  $('penalty-status').textContent=t(details[result]);
-  $('score').textContent=format('TORE {0} / {1} · SERIE {2}',goals,attempts,streak);
-  flight=null;
-  resetTimer=setTimeout(()=>{
-    if(state!=='penalty')return;
-    room.football.reset();room.football.marker.visible=true;updateAim();shotReady=true;
-    $('penalty-status').textContent=t('Wähle dein Ziel.');
-  },1500);
-}
-function updatePenalty(dt:number){
-  if(!flight)return;
-  const shot=flight;shot.elapsed=Math.min(shot.elapsed+dt,shot.duration);
-  const t=shot.elapsed,ball=room.football.ball;
-  ball.position.set(BALL_START.x+shot.velocity.x*t,
-    BALL_START.y+shot.velocity.y*t-.5*gravity*t*t,BALL_START.z+shot.velocity.z*t);
-  ball.rotation.z-=dt*12;ball.rotation.x+=dt*5;
-  const keeper=room.football.keeper;
-  keeper.position.z=THREE.MathUtils.damp(keeper.position.z,shot.keeperTarget,5,dt);
-  const dive=Math.min(1,Math.abs(shot.keeperTarget)/.75)*Math.sin(t/shot.duration*Math.PI*.8);
-  keeper.rotation.x=Math.sign(shot.keeperTarget)*dive*.85;
-  keeper.position.y=.05+Math.abs(Math.sin(keeper.rotation.x))*.24;
-  room.football.pose(dive);
-  if(ball.position.x>=5.76&&ball.position.x<room.football.goalX&&
-     Math.abs(ball.position.z-(keeper.position.z+Math.sin(keeper.rotation.x)*Math.min(Math.max(ball.position.y-keeper.position.y,0),1.3)))<.42&&
-     ball.position.y<1.72&&ball.position.y>.10){finishShot('saved');return;}
-  if(t>=shot.duration){
-    const inside=Math.abs(ball.position.z)+BALL_RADIUS<GOAL_HALF_WIDTH&&
-      ball.position.y-BALL_RADIUS>=0&&ball.position.y+BALL_RADIUS<GOAL_HEIGHT;
-    finishShot(inside?'goal':'miss');
-  }
-}
 function move(dt: number, time: number) {
   const forward = Number(keys.has('KeyW') || keys.has('ArrowUp') || touchKeys.has('forward')) - Number(keys.has('KeyS') || keys.has('ArrowDown') || touchKeys.has('back'));
   const side = Number(keys.has('KeyD') || keys.has('ArrowRight') || touchKeys.has('right')) - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touchKeys.has('left'));
@@ -427,7 +308,6 @@ function animate(){
     nearest=candidate?.id||null;interaction.hidden=!candidate;
     if(candidate)interaction.textContent=(touch?'':'[ E ]  ')+t(candidate.label);
   }
-  if(state==='penalty')updatePenalty(dt);
   room.football.update(dt);
   room.camera.rotation.set(pitch,yaw,0);
   room.render();

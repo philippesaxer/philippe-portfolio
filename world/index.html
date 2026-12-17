@@ -8,7 +8,7 @@
 </head>
 <body data-i18n-entry="world">
   <canvas id="world" aria-label="Interaktiver 3D-Raum" aria-describedby="world-description"></canvas>
-  <p id="world-description" class="screenreader-status">Neben dem Fussballtor hängen drei Fotos von Philippe. Er spielt mit Leidenschaft Fussball beim FC Brugg.</p>
+  <p id="world-description" class="screenreader-status">Ein Fussballtor und eine Spieltafel führen zu Goofy Ahh Penalties, entwickelt von Philippe Saxer und Florian Halter.</p>
   <div id="intro" class="intro" data-mode="journey">
     <div class="intro-frame" aria-hidden="true"></div>
     <p id="intro-load-status" class="screenreader-status" role="status">Welt wird vorbereitet</p>
@@ -33,11 +33,11 @@
   <div id="portal-flash" class="portal-flash" aria-hidden="true" hidden></div>
   <div id="welcome" class="overlay" hidden><div class="panel welcome-panel">
     <span class="eyebrow">WILLKOMMEN IN MEINER WELT</span><h1>Schön, dass du hier bist.</h1>
-    <p>Entdecke meinen Arbeitsplatz, die Beat-Ecke und die Penalty-Zone.</p>
+    <p>Entdecke meinen Arbeitsplatz, die Beat-Ecke und Goofy Ahh Penalties.</p>
     <div class="instructions"><span><b>W A S D</b> Bewegen</span><span><b>MAUS</b> Umsehen</span><span><b>E</b> Interagieren</span><span><b>LEERTASTE</b> Springen</span></div>
     <button id="start" class="primary" type="button">Raum betreten</button><a href="/">Direkt zum Portfolio</a>
     <nav class="station-links" aria-label="Station direkt öffnen">
-      <a href="/fussball/">Fussball</a><a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
+      <a href="https://pozitunu.cyon.site/">Goofy Ahh Penalties ↗</a><a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
     </nav>
   </div></div>
   <div id="hud" hidden>
@@ -56,7 +56,7 @@
     <button id="resume" class="primary" type="button">Weiter erkunden</button><button id="sound-toggle" class="secondary" type="button">Ton: an</button>
     <nav class="station-links" aria-label="Navigation">
       <a href="/">Zum Portfolio</a>
-      <a href="/fussball/">Fussball</a><a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
+      <a href="https://pozitunu.cyon.site/">Goofy Ahh Penalties ↗</a><a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
     </nav>
   </div></div>
   <audio id="beat-audio"></audio>
@@ -70,12 +70,6 @@
     <button id="beat-play-action" type="button">Beat abspielen oder pausieren</button>
     <button id="beat-file-action" type="button">Audiodatei auswählen</button>
     <button id="board-add-action" type="button">Lokale Projektnotiz hinzufügen</button>
-  </div>
-  <div id="penalty" class="penalty-panel" hidden>
-    <div><span class="eyebrow">01 / PENALTY</span><strong id="score">TORE 0 / 0 · SERIE 0</strong></div>
-    <p id="penalty-help">Klicke oder tippe ins Tor, um zu schiessen.</p>
-    <p id="penalty-status" class="screenreader-status" role="status">Wähle dein Ziel.</p>
-    <button id="penalty-close" class="secondary" type="button">Zurück</button>
   </div>
   <div id="error" class="overlay" hidden><div class="panel"><h2>Der Raum konnte nicht gestartet werden.</h2><p>Dein Browser unterstützt möglicherweise kein WebGL.</p><a href="/">Zum Portfolio</a></div></div>
   <noscript><style>#intro{display:none!important}</style><div class="overlay"><div class="panel"><h2>JavaScript ist für den Raum nötig.</h2><a href="/">Zum Portfolio</a></div></div></noscript>

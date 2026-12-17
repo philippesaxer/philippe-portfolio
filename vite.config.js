@@ -15,7 +15,7 @@ export default defineConfig({
       order: 'pre',
       handler(html, context) {
         const filename = context.filename.replaceAll(String.fromCharCode(92), '/');
-        if (['/world/football/index.html','/world/beats/index.html','/world/projects/index.html','/fussball/index.html'].some(path => filename.endsWith(path)))
+        if (['/world/beats/index.html','/world/projects/index.html'].some(path => filename.endsWith(path)))
           return readFileSync(fileURLToPath(new URL('./world/index.html', import.meta.url)), 'utf8');
         return html;
       }
