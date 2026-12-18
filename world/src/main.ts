@@ -233,7 +233,8 @@ function interact(){
     state='transition';document.exitPointerLock?.();hud.hidden=true;
     const destination=new URL('/',location.origin);destination.searchParams.set('mode','game');
     gsap.to(room.camera.position,{x:-.25,y:1.95,z:-4.75,duration:reduced?0:1.15,ease:'power2.inOut',onComplete:()=>{location.href=destination.href;}});
-  }else if(nearest==='beats')location.href='/beatmanager/';
+  }else if(nearest==='football')location.href='https://pozitunu.cyon.site/';
+  else if(nearest==='beats')location.href='/beatmanager/';
   else if(nearest==='sofa')sitDown();
   else enterStation(nearest);
 }
@@ -305,7 +306,14 @@ function animate(){
   }
   if(state==='playing'){
     move(dt,time);
-    const candidate=roomObjects.map(object=>({...object,distance:Math.hypot(room.camera.position.x-object.x,room.camera.position.z-object.z)}))
+    const candidate=roomObjects.map(object=>{
+      const {x,z}=room.camera.position;
+      // Measure from the stadium's perimeter so the game is reachable from every open side.
+      const distance=object.id==='football'
+        ? Math.hypot(Math.max(1.45-x,0,x-5.95),Math.max(Math.abs(z)-2,0))
+        : Math.hypot(x-object.x,z-object.z);
+      return {...object,distance};
+    })
       .filter(object=>object.distance<object.radius).sort((a,b)=>a.distance-b.distance)[0];
     nearest=candidate?.id||null;interaction.hidden=!candidate;
     if(candidate)interaction.textContent=(touch?'':'[ E ]  ')+t(candidate.label);
