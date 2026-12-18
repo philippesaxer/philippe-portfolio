@@ -66,7 +66,7 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   const plants = [plant(5.5, -4.6, 1.12), plant(-5.5, -4.75, .95)];
   const furnishingsReady = upgradeFurnishings(scene, { shelf, bench, plants });
 
-  // Football gallery beside the stadium, facing into the room.
+  // Football gallery beside the locker, facing into the room.
   const gallery = new THREE.Group(); gallery.position.set(6.055, 0, 3.45); gallery.rotation.y = -Math.PI / 2; scene.add(gallery);
   const frame = new THREE.MeshStandardMaterial({ color: 0x382f27, roughness: .68 });
   const mat = new THREE.MeshStandardMaterial({ color: 0xe7e1ce, roughness: .95 });
@@ -97,17 +97,5 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   const pictureLight = new THREE.PointLight(0xffe7c5, 8, 5, 2); pictureLight.position.set(4.65, 2.8, 3.45); scene.add(pictureLight);
 
 
-  // A stadium-style sign makes the hobby visible from across the room.
-  const scoreboard = new THREE.Group(); scoreboard.position.set(6.055, 2.75, 0); scoreboard.rotation.y = -Math.PI / 2; scene.add(scoreboard);
-  const scoreboardFrame = new THREE.MeshStandardMaterial({ color: 0x101528, roughness: .55, metalness: .25 });
-  box(scoreboard, 3.45, .62, .10, scoreboardFrame, 0, 0, 0, .025);
-  const sign = document.createElement('canvas'); sign.width = 1536; sign.height = 256;
-  const signCtx = sign.getContext('2d')!; signCtx.fillStyle = '#0b1020'; signCtx.fillRect(0, 0, 1536, 256);
-  signCtx.fillStyle = '#ffd23a'; signCtx.fillRect(0, 0, 1536, 15); signCtx.fillRect(0, 241, 1536, 15);
-  signCtx.textAlign = 'center'; signCtx.fillStyle = '#fff'; signCtx.font = '900 78px system-ui'; signCtx.fillText(t('FUSSBALL IST MEIN HOBBY'), 768, 108, 1430);
-  signCtx.fillStyle = '#ffd23a'; signCtx.font = '700 42px system-ui'; signCtx.fillText('PHILIPPE SAXER  /  FC BRUGG', 768, 190, 1400);
-  const signTexture = new THREE.CanvasTexture(sign); signTexture.colorSpace = THREE.SRGBColorSpace; signTexture.anisotropy = 8;
-  const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.34, .51), new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false }));
-  signMesh.position.z = .055; scoreboard.add(signMesh);
   return Promise.all([...photoLoads, furnishingsReady]).then(() => undefined);
 }

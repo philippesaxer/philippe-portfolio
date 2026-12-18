@@ -8,7 +8,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { addWorkspaceAssets } from '../../workspace-assets.js';
-import { FootballArea, FOOTBALL_OFFSET } from './football';
+import { FootballArea } from './football';
 import { floorMaterial } from './materials';
 import { addDecor } from './decor';
 import { BeatStation, ProjectBoard } from './stations';
@@ -118,8 +118,7 @@ export class Room {
     // Keep the legacy player detached; its old URL redirects to the new studio.
     this.beats = new BeatStation(new THREE.Scene(),document.querySelector('#beat-audio') as HTMLAudioElement,document.querySelector('#beat-upload') as HTMLInputElement);
     this.board = new ProjectBoard(this.scene,document.querySelector('#project-input') as HTMLInputElement);
-    const pitch=new THREE.Group();pitch.position.x=FOOTBALL_OFFSET;this.scene.add(pitch);
-    this.football = new FootballArea(pitch);
+    this.football = new FootballArea(this.scene, this.renderer);
     this.decorReady = addDecor(this.scene);
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));

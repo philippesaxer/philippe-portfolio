@@ -1,105 +1,234 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { t } from '../../i18n.js';
 
-// A miniature stadium celebrates football as a hobby, with the gallery nearby.
-export const FOOTBALL_OFFSET = -.8;
-
-function turfTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 512;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#3d784b'; ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = i % 2 ? 'rgba(10,45,24,.17)' : 'rgba(180,225,150,.08)';
-    ctx.fillRect(i * 64, 0, 64, 512);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
-}
-
+// The open locker sits against the right wall, beside the FC Brugg photographs.
 export class FootballArea {
-  constructor(scene: THREE.Object3D) {
-    const dark = new THREE.MeshStandardMaterial({ color: 0x142531, roughness: .72, metalness: .15 });
-    const concrete = new THREE.MeshStandardMaterial({ color: 0x6d7c78, roughness: .9 });
-    const navy = new THREE.MeshStandardMaterial({ color: 0x192f4a, roughness: .75 });
-    const gold = new THREE.MeshStandardMaterial({ color: 0xf4ca45, roughness: .5, metalness: .25 });
-    const white = new THREE.MeshBasicMaterial({ color: 0xe8f3dc });
-    const lights = new THREE.MeshBasicMaterial({ color: 0xffedb4 });
-    const box = (x: number, y: number, z: number, w: number, h: number, d: number, material: THREE.Material) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-      mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
+  constructor(scene: THREE.Object3D, renderer: THREE.WebGLRenderer) {
+    const locker = new THREE.Group();
+    locker.position.set(5.99, 0, 0);
+    locker.rotation.y = -Math.PI / 2;
+    scene.add(locker);
+
+    const box = (parent: THREE.Object3D, w: number, h: number, d: number, material: THREE.Material,
+      x: number, y: number, z: number, radius = 0) => {
+      const mesh = new THREE.Mesh(radius ? new RoundedBoxGeometry(w, h, d, 3, radius) : new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
     };
-
-    // A raised display plinth makes the entire pitch and stands legible from the room.
-    box(4.5, .25, 0, 4.5, .5, 4.0, dark);
-    box(4.5, .505, 0, 4.42, .035, 3.92, gold);
-    box(4.5, .535, 0, 4.36, .045, 3.86, concrete);
-    const pitch = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.92),
-      new THREE.MeshStandardMaterial({ map: turfTexture(), roughness: 1 }));
-    pitch.rotation.x = -Math.PI / 2; pitch.position.set(4.5, .565, 0); pitch.receiveShadow = true; scene.add(pitch);
-    const mark = (x: number, z: number, w: number, d: number) => box(x, .57, z, w, .006, d, white);
-    for (const z of [-.92, .92]) mark(4.5, z, 2.92, .018);
-    for (const x of [3.04, 5.96]) mark(x, 0, .018, 1.85);
-    mark(4.5, 0, .018, 1.85);
-    for (const x of [3.04, 5.96]) {
-      const inward = x < 4.5 ? 1 : -1;
-      for (const z of [-.51, .51]) mark(x + inward * .23, z, .46, .015);
-      mark(x + inward * .46, 0, .015, 1.02);
-    }
-    const circle = new THREE.Mesh(new THREE.RingGeometry(.30, .315, 64), white);
-    circle.rotation.x = -Math.PI / 2; circle.position.set(4.5, .574, 0); scene.add(circle);
-    const spot = new THREE.Mesh(new THREE.CircleGeometry(.025, 24), white);
-    spot.rotation.x = -Math.PI / 2; spot.position.set(4.5, .575, 0); scene.add(spot);
-
-    // Tiered stands wrap all four sides of the pitch, with blue and gold seats.
-    const seats = new THREE.InstancedMesh(new THREE.BoxGeometry(.10, .055, .075),
-      new THREE.MeshStandardMaterial({ roughness: .7 }), 180);
-    const seatTransform = new THREE.Object3D();
-    const colors = [new THREE.Color(0x234b80), new THREE.Color(0xf2c944), new THREE.Color(0xe4e8df)];
-    let index = 0;
-    const seat = (x: number, y: number, z: number, angle: number, color: number) => {
-      seatTransform.position.set(x, y, z); seatTransform.rotation.set(0, angle, 0); seatTransform.updateMatrix();
-      seats.setMatrixAt(index, seatTransform.matrix); seats.setColorAt(index, colors[color % colors.length]); index++;
+    const cylinder = (parent: THREE.Object3D, radius: number, length: number, material: THREE.Material,
+      x: number, y: number, z: number, rotation = 0) => {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 16), material);
+      mesh.position.set(x, y, z); mesh.rotation.z = rotation; mesh.castShadow = true; parent.add(mesh); return mesh;
     };
-    for (const side of [-1, 1]) {
-      for (let row = 0; row < 3; row++) {
-        const z = side * (1.13 + row * .22), top = .65 + row * .13;
-        box(4.5, (.55 + top) / 2, z, 3.12, top - .55, .22, navy);
-        for (let column = 0; column < 20; column++) seat(3.09 + column * .148, top + .03, z, 0, column + row + (side > 0 ? 1 : 0));
+    const texture = (kind: 'metal' | 'fabric') => {
+      const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = kind === 'metal' ? '#839183' : '#d2d2d2'; ctx.fillRect(0, 0, 512, 512);
+      let seed = kind === 'metal' ? 1241 : 4321;
+      const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+      for (let i = 0; i < (kind === 'metal' ? 8000 : 18000); i++) {
+        const x = random() * 512, y = random() * 512;
+        ctx.fillStyle = random() > .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.035)';
+        ctx.fillRect(x, y, kind === 'metal' ? 1 + random() * 2 : .7, kind === 'metal' ? 1 : 2 + random() * 3);
       }
-      box(4.5, 1.15, side * 1.38, 3.28, .055, .82, dark);
-      box(4.5, 1.12, side * .99, 3.28, .035, .035, gold);
-      for (const x of [2.96, 6.04]) box(x, .86, side * 1.72, .045, .57, .045, concrete);
-      for (let row = 0; row < 3; row++) {
-        const x = 4.5 + side * (1.62 + row * .19), top = .65 + row * .13;
-        box(x, (.55 + top) / 2, 0, .19, top - .55, 1.95, navy);
-        for (let column = 0; column < 10; column++) seat(x, top + .03, -.83 + column * .184, Math.PI / 2, column + row + 1);
+      if (kind === 'metal') for (let i = 0; i < 35; i++) {
+        ctx.strokeStyle = 'rgba(35,40,30,.08)'; ctx.lineWidth = .6; ctx.beginPath();
+        const x = random() * 512, y = random() * 512; ctx.moveTo(x, y); ctx.lineTo(x + random() * 20, y + random() * 3); ctx.stroke();
       }
-    }
-    seats.instanceMatrix.needsUpdate = true;
-    if (seats.instanceColor) seats.instanceColor.needsUpdate = true;
-    seats.castShadow = true; seats.receiveShadow = true; scene.add(seats);
+      const map = new THREE.CanvasTexture(canvas); map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map;
+    };
+    const textureLoader = new THREE.TextureLoader();
+    const loadMetal = (name: string, color = false) => {
+      const map = textureLoader.load('/world-assets/models/football-locker/metal_' + name + '.jpg');
+      map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8;
+      if (color) map.colorSpace = THREE.SRGBColorSpace;
+      return map;
+    };
+    const metalMap = loadMetal('diff', true), normalMap = loadMetal('nor_gl'), roughnessMap = loadMetal('rough');
+    const fabricMap = texture('fabric');
+    const painted = new THREE.MeshStandardMaterial({ map: metalMap, normalMap, roughnessMap,
+      normalScale: new THREE.Vector2(.6, .6), color: 0xffffff, roughness: .8, metalness: .22 });
+    const interior = new THREE.MeshStandardMaterial({ map: metalMap, normalMap, roughnessMap,
+      normalScale: new THREE.Vector2(.4, .4), color: 0xadb6a5, roughness: .9, metalness: .15 });
+    const edge = new THREE.MeshStandardMaterial({ color: 0x34483f, roughness: .65, metalness: .55 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0xa4aba1, roughness: .4, metalness: .75 });
+    const blue = new THREE.MeshStandardMaterial({ color: 0x345875, map: fabricMap, roughness: .94, side: THREE.DoubleSide });
+    const cream = new THREE.MeshStandardMaterial({ color: 0xe7e5d8, roughness: .9 });
+    const shoeDark = new THREE.MeshStandardMaterial({ color: 0x202c30, roughness: .75 });
+    const shoeSole = new THREE.MeshStandardMaterial({ color: 0xc2bbaa, roughness: .88 });
 
-    // Four floodlight towers and an illuminated edge give the model a match-night feel.
-    for (const x of [2.55, 6.45]) for (const side of [-1, 1]) {
-      const z = side * 1.72;
-      box(x, 1.1, z, .045, 1.1, .045, concrete);
-      box(x, 1.69, z, .34, .16, .10, dark);
-      for (let i = 0; i < 3; i++) box(x - .105 + i * .105, 1.69, z - side * .055, .065, .09, .012, lights);
+    // Thin metal panels, shelves, feet, a rail and fasteners give the locker depth.
+    box(locker, 1.64, 2.46, .045, painted, 0, 1.34, .02, .015);
+    box(locker, .055, 2.46, .68, painted, -.80, 1.34, .34, .012);
+    box(locker, .055, 2.46, .68, painted, .80, 1.34, .34, .012);
+    for (const y of [.13, .53, 2.18, 2.56]) box(locker, 1.58, .055, .66, painted, 0, y, .34, .01);
+    box(locker, 1.50, 1.58, .014, interior, 0, 1.35, .05);
+    box(locker, 1.58, .12, .68, edge, 0, .08, .34, .015);
+    for (const x of [-.64, .64]) box(locker, .12, .08, .48, edge, x, .04, .34, .015);
+    cylinder(locker, .018, 1.38, steel, 0, 2.02, .47, Math.PI / 2);
+    // Shelf brackets, folded edges and the rail mount make the interior read like real sheet metal.
+    for (const x of [-.72, .72]) {
+      box(locker, .035, 1.45, .035, edge, x, 1.35, .10, .006);
+      for (const y of [.58, 2.14]) for (const z of [.16, .55]) box(locker, .06, .045, .09, steel, x, y, z, .008);
+      box(locker, .045, .12, .12, steel, x, 2.02, .47, .012);
     }
-    const glow = new THREE.PointLight(0xffe7ab, 5, 5, 2);
-    glow.position.set(4.5, 2.3, 0); scene.add(glow);
+    for (const y of [.57, 2.21]) box(locker, 1.48, .025, .035, edge, 0, y, .63, .006);
+    const nameCanvas = document.createElement('canvas'); nameCanvas.width = 512; nameCanvas.height = 128;
+    const nc = nameCanvas.getContext('2d')!; nc.fillStyle = '#e2ddc9'; nc.fillRect(0, 0, 512, 128);
+    nc.fillStyle = '#263b2f'; nc.font = '700 58px system-ui'; nc.textAlign = 'center'; nc.fillText('FC BRUGG', 256, 83);
+    const nameTexture = new THREE.CanvasTexture(nameCanvas); nameTexture.colorSpace = THREE.SRGBColorSpace;
+    box(locker, .58, .17, .02, steel, 0, 2.36, .67, .008);
+    const nameplate = new THREE.Mesh(new THREE.PlaneGeometry(.52, .12), new THREE.MeshBasicMaterial({ map: nameTexture }));
+    nameplate.position.set(0, 2.36, .682); locker.add(nameplate);
+    for (const x of [-.73, .73]) for (const y of [.25, 2.43]) {
+      const screw = new THREE.Mesh(new THREE.SphereGeometry(.018, 12, 8), steel);
+      screw.position.set(x, y, .68); screw.scale.z = .3; locker.add(screw);
+    }
 
-    const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 200;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#142531'; ctx.fillRect(0, 0, 1024, 200);
-    ctx.fillStyle = '#f4ca45'; ctx.fillRect(0, 0, 1024, 8);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#f6f3e8'; ctx.font = '700 68px system-ui';
-    ctx.fillText(t('FUSSBALL / FC BRUGG'), 512, 125, 920);
-    const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.85, .36), new THREE.MeshBasicMaterial({ map: texture }));
-    plaque.position.set(2.246, .26, 0); plaque.rotation.y = -Math.PI / 2; scene.add(plaque);
+    // The open door carries a paper poster on the inside.
+    const door = new THREE.Group(); door.position.set(-.82, 0, .66); door.rotation.y = .58; locker.add(door);
+    box(door, .81, 2.42, .045, painted, -.405, 1.34, 0, .015);
+    for (const y of [.28, 2.40]) {
+      box(door, .77, .022, .017, edge, -.405, y, .029, .006);
+      cylinder(locker, .025, .12, steel, -.81, y, .66);
+    }
+    for (let i = 0; i < 5; i++) box(door, .32, .012, .007, edge, -.40, 2.25 - i * .043, .027, .003);
+    box(door, .045, .22, .04, steel, -.69, 1.28, .045, .012);
+
+    const poster = document.createElement('canvas'); poster.width = 768; poster.height = 1152;
+    const c = poster.getContext('2d')!;
+    c.fillStyle = '#e8e1ce'; c.fillRect(0, 0, poster.width, poster.height);
+    c.strokeStyle = '#c2b9a2'; c.lineWidth = 5; c.strokeRect(22, 22, 724, 1108);
+    c.fillStyle = '#284536'; c.fillRect(48, 48, 672, 20);
+    c.fillStyle = '#657b61'; c.font = '700 34px system-ui'; c.textAlign = 'center';
+    c.fillText(t('FUSSBALL / FC BRUGG'), 384, 170, 620);
+    c.fillStyle = '#20392d'; c.font = '700 78px Georgia';
+    c.fillText(t('FUSSBALL'), 384, 312, 625);
+    c.font = '700 64px Georgia'; c.fillText(t('IST MEIN HOBBY'), 384, 410, 625);
+    c.strokeStyle = '#a4ad96'; c.lineWidth = 3; c.beginPath(); c.moveTo(145, 470); c.lineTo(623, 470); c.stroke();
+    c.fillStyle = '#536452'; c.font = '500 34px system-ui';
+    c.fillText(t('Ich spiele mit Leidenschaft'), 384, 565, 600);
+    c.fillText(t('Fussball beim FC Brugg.'), 384, 620, 600);
+    // An illustrated pitch turns the lower half into a football poster.
+    c.fillStyle = '#526f56'; c.fillRect(118, 710, 532, 282);
+    c.strokeStyle = '#e3e6d5'; c.lineWidth = 5; c.strokeRect(137, 729, 494, 244);
+    c.beginPath(); c.moveTo(384, 729); c.lineTo(384, 973); c.stroke();
+    c.beginPath(); c.arc(384, 851, 50, 0, Math.PI * 2); c.stroke();
+    c.strokeRect(137, 785, 70, 132); c.strokeRect(561, 785, 70, 132);
+    c.fillStyle = '#e3e6d5'; c.beginPath(); c.arc(384, 851, 5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#284536'; c.fillRect(48, 1084, 672, 20);
+    const posterTexture = new THREE.CanvasTexture(poster); posterTexture.colorSpace = THREE.SRGBColorSpace; posterTexture.anisotropy = 8;
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(.65, .98), new THREE.MeshStandardMaterial({ map: posterTexture, roughness: 1 }));
+    paper.position.set(-.405, 1.45, .027); door.add(paper);
+    const tape = new THREE.MeshStandardMaterial({ color: 0xc9c6ae, transparent: true, opacity: .72, roughness: .9 });
+    for (const x of [-.63, -.18]) { const strip = box(door, .15, .05, .004, tape, x, 1.96, .032); strip.rotation.z = x < -.4 ? -.13 : .12; }
+
+    // Keep built-in shapes available if a model cannot be loaded.
+    const jerseyFallback = new THREE.Group(), bootsFallback = new THREE.Group(), ballFallback = new THREE.Group();
+    locker.add(jerseyFallback, bootsFallback, ballFallback);
+
+    // A hanger and a fabric jersey occupy the main compartment.
+    // A wooden hanger sits inside the shoulders; its curved metal hook wraps over the rail.
+    const hangerWood = new THREE.MeshStandardMaterial({ color: 0xa68a68, roughness: .72 });
+    const hangerPart = (a: THREE.Vector3, b: THREE.Vector3, radius: number, material: THREE.Material) => {
+      const direction = b.clone().sub(a);
+      const piece = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, direction.length(), 12), material);
+      piece.position.copy(a).add(b).multiplyScalar(.5);
+      piece.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      piece.castShadow = true; locker.add(piece);
+    };
+    const left = new THREE.Vector3(-.32, 1.76, .31), middle = new THREE.Vector3(0, 1.88, .31), right = new THREE.Vector3(.32, 1.76, .31);
+    hangerPart(left, middle, .018, hangerWood); hangerPart(middle, right, .018, hangerWood);
+    hangerPart(left, right, .012, hangerWood);
+    const hookPath = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,1.87,.31), new THREE.Vector3(0,1.96,.32),
+      new THREE.Vector3(0,2.04,.40), new THREE.Vector3(0,2.05,.47),
+      new THREE.Vector3(0,2.04,.50), new THREE.Vector3(0,2.01,.50)
+    ]);
+    const hook = new THREE.Mesh(new THREE.TubeGeometry(hookPath, 32, .008, 8, false), steel);
+    hook.castShadow = true; locker.add(hook);
+    const shirtShape = new THREE.Shape();
+    shirtShape.moveTo(-.23, 1.77); shirtShape.lineTo(-.40, 1.68); shirtShape.lineTo(-.48, 1.48);
+    shirtShape.lineTo(-.32, 1.38); shirtShape.lineTo(-.27, 1.48); shirtShape.lineTo(-.27, .87);
+    shirtShape.lineTo(.27, .87); shirtShape.lineTo(.27, 1.48); shirtShape.lineTo(.32, 1.38);
+    shirtShape.lineTo(.48, 1.48); shirtShape.lineTo(.40, 1.68); shirtShape.lineTo(.23, 1.77);
+    shirtShape.lineTo(.12, 1.72); shirtShape.quadraticCurveTo(0, 1.62, -.12, 1.72); shirtShape.closePath();
+    const shirt = new THREE.Mesh(new THREE.ExtrudeGeometry(shirtShape, { depth: .055, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 3 }), blue);
+    shirt.position.z = .30; shirt.castShadow = true; shirt.receiveShadow = true; jerseyFallback.add(shirt);
+    for (const x of [-.18, .18]) box(jerseyFallback, .018, .74, .004, cream, x, 1.29, .369);
+    const jerseyBadge = document.createElement('canvas'); jerseyBadge.width = 512; jerseyBadge.height = 128;
+    const jc = jerseyBadge.getContext('2d')!; jc.fillStyle = '#d9e2dc'; jc.font = '700 48px system-ui'; jc.textAlign = 'center';
+    jc.fillText('FC BRUGG', 256, 83, 480);
+    const badgeMap = new THREE.CanvasTexture(jerseyBadge); badgeMap.colorSpace = THREE.SRGBColorSpace;
+    const badge = new THREE.Mesh(new THREE.PlaneGeometry(.30, .075), new THREE.MeshBasicMaterial({ map: badgeMap, transparent: true }));
+    badge.position.set(0, 1.51, .371); jerseyFallback.add(badge);
+
+    // Leather boots, laces and studs rest on the lower shelf.
+    for (const x of [-.29, .29]) {
+      const boot = new THREE.Group(); boot.position.set(x, .17, .35); bootsFallback.add(boot);
+      box(boot, .22, .055, .37, shoeSole, 0, .03, .025, .025);
+      const upper = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), shoeDark);
+      upper.scale.set(.105, .075, .18); upper.position.set(0, .10, .025); upper.castShadow = true; boot.add(upper);
+      box(boot, .17, .12, .13, shoeDark, 0, .13, -.09, .045);
+      for (let i = 0; i < 4; i++) box(boot, .11, .009, .012, cream, 0, .17 - i * .006, -.035 + i * .045, .004);
+      for (const sx of [-.065, .065]) for (const z of [-.09, .11]) cylinder(boot, .018, .025, shoeDark, sx, -.005, z);
+    }
+
+    // A stitched football on the middle shelf, with dark panels following the surface.
+    const ball = new THREE.Group(); ball.position.set(.38, .73, .43); ballFallback.add(ball);
+    const ballRadius = .17;
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(ballRadius, 40, 28), cream);
+    shell.castShadow = true; shell.receiveShadow = true; ball.add(shell);
+    const panelMaterial = new THREE.MeshStandardMaterial({ color: 0x24302d, roughness: .8, side: THREE.DoubleSide });
+    const directions = new THREE.IcosahedronGeometry(1, 0).getAttribute('position');
+    const normals: THREE.Vector3[] = [];
+    for (let i = 0; i < directions.count; i++) {
+      const normal = new THREE.Vector3().fromBufferAttribute(directions, i).normalize();
+      if (!normals.some(other => other.distanceTo(normal) < .001)) normals.push(normal);
+    }
+    for (const normal of normals) {
+      const panel = new THREE.Mesh(new THREE.CircleGeometry(.052, 5), panelMaterial);
+      panel.position.copy(normal.clone().multiplyScalar(ballRadius + .001)); panel.lookAt(normal); ball.add(panel);
+    }
+    // Local CC0 models provide detailed cloth, leather and stitched panels.
+    const ktx2 = new KTX2Loader().setTranscoderPath('/decoders/basis/').detectSupport(renderer);
+    const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+    const fit = (model: THREE.Object3D, target: THREE.Vector3, x: number, bottom: number, z: number) => {
+      model.updateMatrixWorld(true);
+      let bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      const scale = Math.min(target.x / size.x, target.y / size.y, target.z / size.z);
+      if (!Number.isFinite(scale) || scale <= 0) throw new Error('Ungültige Modellmasse');
+      model.scale.multiplyScalar(scale); model.updateMatrixWorld(true);
+      bounds = new THREE.Box3().setFromObject(model);
+      const center = bounds.getCenter(new THREE.Vector3());
+      model.position.set(x - center.x, bottom - bounds.min.y, z - center.z);
+      model.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; } });
+      locker.add(model);
+    };
+    const load = async (name: string) => {
+      const model = (await loader.loadAsync('/world-assets/models/football-locker/' + name + '.glb')).scene;
+      model.name = 'locker-' + name; return model;
+    };
+    const jerseyReady = load('jersey').then(model => {
+      fit(model, new THREE.Vector3(.98, 1.02, .42), 0, .88, .32); jerseyFallback.visible = false;
+    }).catch(error => console.warn('Trikotmodell konnte nicht geladen werden:', error));
+    const bootsReady = load('cleat').then(model => {
+      const other = model.clone();
+      model.rotation.y = -.10; other.rotation.y = .10;
+      fit(model, new THREE.Vector3(.22, .26, .37), -.29, .16, .49);
+      fit(other, new THREE.Vector3(.22, .26, .37), .29, .16, .49); bootsFallback.visible = false;
+    }).catch(error => console.warn('Schuhmodell konnte nicht geladen werden:', error));
+    const ballReady = load('football').then(model => {
+      fit(model, new THREE.Vector3(.25, .25, .25), .38, .56, .46); ballFallback.visible = false;
+    }).catch(error => console.warn('Fussballmodell konnte nicht geladen werden:', error));
+    void Promise.all([jerseyReady, bootsReady, ballReady]).finally(() => ktx2.dispose());
+
+    const softLight = new THREE.PointLight(0xffe3b6, 4, 4, 2);
+    softLight.position.set(0, 2.4, 1.15); locker.add(softLight);
   }
 }

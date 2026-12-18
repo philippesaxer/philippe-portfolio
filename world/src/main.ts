@@ -273,7 +273,7 @@ function move(dt: number, time: number) {
   const length = Math.hypot(forward, side) || 1;
   const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) / length * dt * 2.7;
   const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) / length * dt * 2.7;
-  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 1.38 && Math.abs(z) < 2.15) || (x < -4.88 && z > 2.5 && z < 5.5) || (x > 2.05 && x < 5.05 && z > 4.78) || Math.hypot(x - 5.5, z + 4.6) < .62 || Math.hypot(x + 5.5, z + 4.75) < .56;
+  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.65 && z > -1.80 && z < 1.02) || (x < -4.88 && z > 2.5 && z < 5.5) || (x > 2.05 && x < 5.05 && z > 4.78) || Math.hypot(x - 5.5, z + 4.6) < .62 || Math.hypot(x + 5.5, z + 4.75) < .56;
   const p = room.camera.position;
   const oldX=p.x,oldZ=p.z;
   if (!collides(p.x + dx, p.z)) p.x += dx;
@@ -308,9 +308,9 @@ function animate(){
     move(dt,time);
     const candidate=roomObjects.map(object=>{
       const {x,z}=room.camera.position;
-      // Measure from the stadium's perimeter so the game is reachable from every open side.
+      // Measure from the locker and its open door.
       const distance=object.id==='football'
-        ? Math.hypot(Math.max(1.45-x,0,x-5.95),Math.max(Math.abs(z)-2,0))
+        ? Math.hypot(Math.max(4.75-x,0,x-6),Math.max(-1.65-z,0,z-.90))
         : Math.hypot(x-object.x,z-object.z);
       return {...object,distance};
     })
