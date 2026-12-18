@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 import { t } from '../../i18n.js';
 
 // The open locker sits against the right wall, beside the FC Brugg photographs.
@@ -57,7 +58,8 @@ export class FootballArea {
       normalScale: new THREE.Vector2(.4, .4), color: 0xadb6a5, roughness: .9, metalness: .15 });
     const edge = new THREE.MeshStandardMaterial({ color: 0x34483f, roughness: .65, metalness: .55 });
     const steel = new THREE.MeshStandardMaterial({ color: 0xa4aba1, roughness: .4, metalness: .75 });
-    const blue = new THREE.MeshStandardMaterial({ color: 0x345875, map: fabricMap, roughness: .94, side: THREE.DoubleSide });
+    const jerseyMaterial = new THREE.MeshStandardMaterial({ color: 0xe6e8e3, map: fabricMap, roughness: .94, side: THREE.DoubleSide });
+    const jerseyDetail = new THREE.MeshStandardMaterial({ color: 0xadb6b2, roughness: .95 });
     const cream = new THREE.MeshStandardMaterial({ color: 0xe7e5d8, roughness: .9 });
     const shoeDark = new THREE.MeshStandardMaterial({ color: 0x202c30, roughness: .75 });
     const shoeSole = new THREE.MeshStandardMaterial({ color: 0xc2bbaa, roughness: .88 });
@@ -159,11 +161,11 @@ export class FootballArea {
     shirtShape.lineTo(.27, .87); shirtShape.lineTo(.27, 1.48); shirtShape.lineTo(.32, 1.38);
     shirtShape.lineTo(.48, 1.48); shirtShape.lineTo(.40, 1.68); shirtShape.lineTo(.23, 1.77);
     shirtShape.lineTo(.12, 1.72); shirtShape.quadraticCurveTo(0, 1.62, -.12, 1.72); shirtShape.closePath();
-    const shirt = new THREE.Mesh(new THREE.ExtrudeGeometry(shirtShape, { depth: .055, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 3 }), blue);
+    const shirt = new THREE.Mesh(new THREE.ExtrudeGeometry(shirtShape, { depth: .055, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 3 }), jerseyMaterial);
     shirt.position.z = .30; shirt.castShadow = true; shirt.receiveShadow = true; jerseyFallback.add(shirt);
-    for (const x of [-.18, .18]) box(jerseyFallback, .018, .74, .004, cream, x, 1.29, .369);
+    for (const x of [-.18, .18]) box(jerseyFallback, .018, .74, .004, jerseyDetail, x, 1.29, .369);
     const jerseyBadge = document.createElement('canvas'); jerseyBadge.width = 512; jerseyBadge.height = 128;
-    const jc = jerseyBadge.getContext('2d')!; jc.fillStyle = '#d9e2dc'; jc.font = '700 48px system-ui'; jc.textAlign = 'center';
+    const jc = jerseyBadge.getContext('2d')!; jc.fillStyle = '#26312e'; jc.font = '700 48px system-ui'; jc.textAlign = 'center';
     jc.fillText('FC BRUGG', 256, 83, 480);
     const badgeMap = new THREE.CanvasTexture(jerseyBadge); badgeMap.colorSpace = THREE.SRGBColorSpace;
     const badge = new THREE.Mesh(new THREE.PlaneGeometry(.30, .075), new THREE.MeshBasicMaterial({ map: badgeMap, transparent: true }));
@@ -216,10 +218,36 @@ export class FootballArea {
       const model = (await loader.loadAsync('/world-assets/models/football-locker/' + name + '.glb')).scene;
       model.name = 'locker-' + name; return model;
     };
+    const addClubPrint = (model: THREE.Object3D) => {
+      const garment = model.getObjectByProperty('isMesh', true) as THREE.Mesh | undefined;
+      if (!garment) throw new Error('Trikotgeometrie nicht gefunden');
+      const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 1024;
+      const ctx = canvas.getContext('2d')!;
+      // Fine diagonal lines echo the white match shirt in the FC Brugg photos.
+      ctx.strokeStyle = 'rgba(49, 57, 58, .22)'; ctx.lineWidth = 1.4;
+      for (let offset = -1024; offset < 2048; offset += 54) {
+        ctx.beginPath(); ctx.moveTo(offset, 0); ctx.lineTo(offset + 1024, 1024); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(offset + 1024, 0); ctx.lineTo(offset, 1024); ctx.stroke();
+      }
+      const printTexture = new THREE.CanvasTexture(canvas); printTexture.colorSpace = THREE.SRGBColorSpace; printTexture.anisotropy = 8;
+      const crest = new Image();
+      crest.onload = () => { ctx.drawImage(crest, 650, 45, 180, 215); printTexture.needsUpdate = true; };
+      crest.src = '/world-assets/fc-brugg/crest.png';
+      locker.updateWorldMatrix(true, false); garment.updateWorldMatrix(true, false);
+      const position = locker.localToWorld(new THREE.Vector3(0, 1.42, .47));
+      const orientation = new THREE.Euler().setFromQuaternion(locker.getWorldQuaternion(new THREE.Quaternion()));
+      const size = new THREE.Vector3(.50, .62, .34).multiplyScalar(locker.scale.x);
+      const geometry = new DecalGeometry(garment, position, orientation, size);
+      geometry.applyMatrix4(locker.matrixWorld.clone().invert());
+      const material = new THREE.MeshStandardMaterial({ map: printTexture, transparent: true, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -4, roughness: .95, side: THREE.DoubleSide });
+      const print = new THREE.Mesh(geometry, material); print.name = 'fc-brugg-jersey-print'; locker.add(print);
+    };
     const jerseyReady = load('jersey-hanger').then(model => {
       // The model includes the garment and hanger as one piece, with its hook meeting the rail.
       fit(model, new THREE.Vector3(.80, 1.04, .18), 0, .99, .47);
       jerseyFallback.visible = false; hangerFallback.visible = false;
+      try { addClubPrint(model); } catch (error) { console.warn('Trikotdruck konnte nicht erstellt werden:', error); }
     }).catch(error => console.warn('Trikotmodell konnte nicht geladen werden:', error));
     const bootsReady = load('cleat').then(model => {
       const other = model.clone();
