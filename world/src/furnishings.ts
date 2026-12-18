@@ -106,15 +106,19 @@ export function upgradeFurnishings(scene:THREE.Scene,fallback:Models):Promise<vo
     });
   });
   const sofaTask=load('Sofa_01').then(gltf=>{
-    const {model}=fit(gltf.scene,new THREE.Vector3(3.55,0,5.65),new THREE.Vector3(2.4,1.35,1.03),Math.PI);
-    contactShadow(scene,3.55,5.65,2.5,1.0,.45);
+    const {model}=fit(gltf.scene,new THREE.Vector3(3.55,0,5.65),new THREE.Vector3(3.0,1.70,1.32),Math.PI);
+    model.name='room-sofa';
+    contactShadow(scene,3.55,5.65,3.1,1.25,.45);
     scene.add(model);fallback.bench.visible=false;
   });
-  const plantTask=load('potted_plant_02').then(gltf=>{
-    const positions=[new THREE.Vector3(5.5,0,-4.6),new THREE.Vector3(-5.5,0,-4.75)];
+  const plantTask=loader.loadAsync('/world-assets/models/floor-plant/floor-plant.glb').then(gltf=>{
+    const positions=[new THREE.Vector3(5.15,0,-4.7),new THREE.Vector3(-5.15,0,-4.75)];
     positions.forEach((position,index)=>{
-      const {model}=fit(gltf.scene,position,new THREE.Vector3(.85,1.20,.85),index?1.4:-.35);
-      contactShadow(scene,position.x,position.z,.7,.7,.55);
+      const {model}=fit(gltf.scene,position,new THREE.Vector3(1.30,2.45,1.30),index?1.4:-.35);
+      model.name='floor-plant-'+index;
+      const plantLight=new THREE.PointLight(0xe1edce,3.5,3.5,2);
+      plantLight.position.set(position.x,2.35,position.z+.45);scene.add(plantLight);
+      contactShadow(scene,position.x,position.z,1.0,1.0,.55);
       scene.add(model);fallback.plants[index].visible=false;
     });
   });

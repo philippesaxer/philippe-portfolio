@@ -11,6 +11,7 @@ export class FootballArea {
     const locker = new THREE.Group();
     locker.position.set(5.99, 0, 0);
     locker.rotation.y = -Math.PI / 2;
+    locker.scale.setScalar(1.18);
     scene.add(locker);
 
     const box = (parent: THREE.Object3D, w: number, h: number, d: number, material: THREE.Material,
@@ -133,13 +134,14 @@ export class FootballArea {
 
     // A hanger and a fabric jersey occupy the main compartment.
     // A wooden hanger sits inside the shoulders; its curved metal hook wraps over the rail.
+    const hangerFallback = new THREE.Group(); locker.add(hangerFallback);
     const hangerWood = new THREE.MeshStandardMaterial({ color: 0xa68a68, roughness: .72 });
     const hangerPart = (a: THREE.Vector3, b: THREE.Vector3, radius: number, material: THREE.Material) => {
       const direction = b.clone().sub(a);
       const piece = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, direction.length(), 12), material);
       piece.position.copy(a).add(b).multiplyScalar(.5);
       piece.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
-      piece.castShadow = true; locker.add(piece);
+      piece.castShadow = true; hangerFallback.add(piece);
     };
     const left = new THREE.Vector3(-.32, 1.76, .31), middle = new THREE.Vector3(0, 1.88, .31), right = new THREE.Vector3(.32, 1.76, .31);
     hangerPart(left, middle, .018, hangerWood); hangerPart(middle, right, .018, hangerWood);
@@ -150,7 +152,7 @@ export class FootballArea {
       new THREE.Vector3(0,2.04,.50), new THREE.Vector3(0,2.01,.50)
     ]);
     const hook = new THREE.Mesh(new THREE.TubeGeometry(hookPath, 32, .008, 8, false), steel);
-    hook.castShadow = true; locker.add(hook);
+    hook.castShadow = true; hangerFallback.add(hook);
     const shirtShape = new THREE.Shape();
     shirtShape.moveTo(-.23, 1.77); shirtShape.lineTo(-.40, 1.68); shirtShape.lineTo(-.48, 1.48);
     shirtShape.lineTo(-.32, 1.38); shirtShape.lineTo(-.27, 1.48); shirtShape.lineTo(-.27, .87);
@@ -214,8 +216,10 @@ export class FootballArea {
       const model = (await loader.loadAsync('/world-assets/models/football-locker/' + name + '.glb')).scene;
       model.name = 'locker-' + name; return model;
     };
-    const jerseyReady = load('jersey').then(model => {
-      fit(model, new THREE.Vector3(.98, 1.02, .42), 0, .88, .32); jerseyFallback.visible = false;
+    const jerseyReady = load('jersey-hanger').then(model => {
+      // The model includes the garment and hanger as one piece, with its hook meeting the rail.
+      fit(model, new THREE.Vector3(.80, 1.04, .18), 0, .99, .47);
+      jerseyFallback.visible = false; hangerFallback.visible = false;
     }).catch(error => console.warn('Trikotmodell konnte nicht geladen werden:', error));
     const bootsReady = load('cleat').then(model => {
       const other = model.clone();

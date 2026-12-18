@@ -39,7 +39,7 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   }
 
   // Bench and cushions are grounded at the back wall, beside the project board.
-  const bench = new THREE.Group(); bench.position.set(3.55, 0, 5.65); bench.scale.setScalar(1.3); scene.add(bench);
+  const bench = new THREE.Group(); bench.position.set(3.55, 0, 5.65); bench.scale.setScalar(1.62); scene.add(bench);
   box(bench, 1.85, .16, .82, wood, 0, .47, 0, .06);
   for (const x of [-.72, .72]) for (const z of [-.28, .28]) box(bench, .1, .4, .1, darkWood, x, .2, z, .02);
   const cushion = new THREE.MeshStandardMaterial({ color: 0x96aa8b, roughness: 1 });
@@ -63,7 +63,7 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
     }
     return group;
   };
-  const plants = [plant(5.5, -4.6, 1.12), plant(-5.5, -4.75, .95)];
+  const plants = [plant(5.15, -4.7, 1.65), plant(-5.15, -4.75, 1.65)];
   const furnishingsReady = upgradeFurnishings(scene, { shelf, bench, plants });
 
   // Football gallery beside the locker, facing into the room.
