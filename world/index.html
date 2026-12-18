@@ -8,7 +8,7 @@
 </head>
 <body data-i18n-entry="world">
   <canvas id="world" aria-label="Interaktiver 3D-Raum" aria-describedby="world-description"></canvas>
-  <p id="world-description" class="screenreader-status">Neben einem kleinen Fussballstadion hängen drei Fotos von Philippe beim FC Brugg. Das Stadion führt zu Goofy Ahh Penalties, entwickelt von Philippe Saxer und Florian Halter.</p>
+  <p id="world-description" class="screenreader-status">Ein beleuchtetes Fussballstadion und drei Fotos zeigen Philippes Hobby: Fussball beim FC Brugg.</p>
   <div id="intro" class="intro" data-mode="journey">
     <div class="intro-frame" aria-hidden="true"></div>
     <p id="intro-load-status" class="screenreader-status" role="status">Welt wird vorbereitet</p>
@@ -21,6 +21,14 @@
     (() => {
       const intro = document.getElementById('intro');
       const part = location.pathname.split('/').filter(Boolean).pop();
+      const params = new URLSearchParams(location.search);
+      let returning = params.get('return') === '1';
+      try {
+        returning = returning || sessionStorage.getItem('world-visited') === '1';
+        sessionStorage.setItem('world-visited', '1');
+      } catch { /* The explicit return link still works when storage is unavailable. */ }
+      window.__worldReturning = returning;
+      if (returning) intro.hidden = true;
       if (['football','fussball','beats','beatmanager','projects','whiteboard'].includes(part) ||
           new URLSearchParams(location.search).get('spawn') === 'desk' ||
           matchMedia('(prefers-reduced-motion: reduce)').matches) intro.dataset.mode = 'loading';
@@ -33,11 +41,11 @@
   <div id="portal-flash" class="portal-flash" aria-hidden="true" hidden></div>
   <div id="welcome" class="overlay" hidden><div class="panel welcome-panel">
     <span class="eyebrow">WILLKOMMEN IN MEINER WELT</span><h1>Schön, dass du hier bist.</h1>
-    <p>Entdecke meinen Arbeitsplatz, die Beat-Ecke und Goofy Ahh Penalties.</p>
+    <p>Entdecke meinen Arbeitsplatz, die Beat-Ecke und meine Leidenschaft für Fussball.</p>
     <div class="instructions"><span><b>W A S D</b> Bewegen</span><span><b>MAUS</b> Umsehen</span><span><b>E</b> Interagieren</span><span><b>LEERTASTE</b> Springen</span></div>
     <button id="start" class="primary" type="button">Raum betreten</button><a href="/">Direkt zum Portfolio</a>
     <nav class="station-links" aria-label="Station direkt öffnen">
-      <a href="https://pozitunu.cyon.site/">Goofy Ahh Penalties ↗</a><a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
+      <a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
     </nav>
   </div></div>
   <div id="hud" hidden>
@@ -56,7 +64,7 @@
     <button id="resume" class="primary" type="button">Weiter erkunden</button><button id="sound-toggle" class="secondary" type="button">Ton: an</button>
     <nav class="station-links" aria-label="Navigation">
       <a href="/">Zum Portfolio</a>
-      <a href="https://pozitunu.cyon.site/">Goofy Ahh Penalties ↗</a><a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
+      <a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
     </nav>
   </div></div>
   <audio id="beat-audio"></audio>

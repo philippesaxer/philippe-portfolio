@@ -13,7 +13,7 @@ Direkte Adressen:
 - /beatmanager/ – Beat-Station
 - /whiteboard/ – Projektboard
 
-Die Fussball-Adressen und die Station im Raum führen zu Goofy Ahh Penalties, entwickelt von Philippe Saxer und Florian Halter. Die anderen direkten Adressen öffnen die jeweilige Station ohne zusätzlichen Startbildschirm. Die Stationen sind auch direkt im Raum erreichbar. Desktop: WASD oder Pfeiltasten bewegen, Maus umsehen, E interagieren und Leertaste springen. Auf dem Handy mit Richtungstasten bewegen, mit „Springen“ springen und auf der Szene ziehen. In den 3D-Stationen die Schaltflächen auf dem Bildschirm anklicken oder antippen; Escape oder „Zurück in den Raum“ beendet die Ansicht. In der Beat-Station funktionieren zusätzlich Leertaste, Pfeiltasten und F für eine lokale Datei. Auf dem Projektboard öffnet N die Eingabe einer lokalen Notiz. Mit /world/?spawn=desk entfällt das Intro.
+Die Fussball-Adressen führen weiterhin zum Spiel Goofy Ahh Penalties. Im Raum zeigen ein Stadionmodell und Fotos Philippes Hobby beim FC Brugg. Beim Zurückkehren aus den Stationen öffnet sich der Raum ohne Intro oder Ladebildschirm. Die Stationen sind auch direkt im Raum erreichbar. Desktop: WASD oder Pfeiltasten bewegen, Maus umsehen, E interagieren und Leertaste springen. Auf dem Handy mit Richtungstasten bewegen, mit „Springen“ springen und auf der Szene ziehen. In den 3D-Stationen die Schaltflächen auf dem Bildschirm anklicken oder antippen; Escape oder „Zurück in den Raum“ beendet die Ansicht. In der Beat-Station funktionieren zusätzlich Leertaste, Pfeiltasten und F für eine lokale Datei. Auf dem Projektboard öffnet N die Eingabe einer lokalen Notiz. Mit /world/?spawn=desk entfällt das Intro.
 
 ## Beats und Projekte
 
@@ -23,6 +23,6 @@ Die öffentlich sichtbaren laufenden Projekte stehen in world/src/projects.ts. Z
 
 ## Eigene 3D-Modelle
 
-In world/src/assets.ts können für room, desk und keeper GLB- oder glTF-Dateien konfiguriert werden, z. B. /models/keeper.glb. Die Dateien gehören unter public/models/. Die eingebauten Objekte bleiben als Fallback erhalten, falls kein Modell angegeben ist oder das Laden fehlschlägt. Modelle werden anhand ihrer Abmessungen eingepasst und mit der Unterkante auf dem Boden ausgerichtet; bei Bedarf müssen Ausrichtung und Masse der Quelldatei angepasst werden. Die Decoder unter public/decoders unterstützen Draco-komprimierte Geometrie und KTX2-Texturen. Der Test mit einem einfachen glTF-Modell deckt das Laden und den Fallback ab; eigene komprimierte Modelle müssen zusätzlich geprüft werden.
+In world/src/assets.ts können für room und desk GLB- oder glTF-Dateien konfiguriert werden, z. B. /models/desk.glb. Die Dateien gehören unter public/models/. Die eingebauten Objekte bleiben als Fallback erhalten, falls kein Modell angegeben ist oder das Laden fehlschlägt. Modelle werden anhand ihrer Abmessungen eingepasst und mit der Unterkante auf dem Boden ausgerichtet; bei Bedarf müssen Ausrichtung und Masse der Quelldatei angepasst werden. Die Decoder unter public/decoders unterstützen Draco-komprimierte Geometrie und KTX2-Texturen. Der Test mit einem einfachen glTF-Modell deckt das Laden und den Fallback ab; eigene komprimierte Modelle müssen zusätzlich geprüft werden.
 
-Der KI-Assistent und eigene Beats sind noch nicht umgesetzt. Der Torwart ist prozedural modelliert; für fotorealistische Qualität ist ein hochwertiges 3D-Modell notwendig.
+Der KI-Assistent und eigene Beats sind noch nicht umgesetzt.

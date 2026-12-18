@@ -5,10 +5,9 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import type { Room } from './room';
 
 // Leave an entry empty to keep the built-in model. Paths are relative to public/.
-export const modelUrls: { room: string; desk: string; keeper: string } = {
+export const modelUrls: { room: string; desk: string } = {
   room: '',
-  desk: '',
-  keeper: ''
+  desk: ''
 };
 
 function fitToBounds(object: THREE.Object3D, target: THREE.Vector3) {
@@ -55,9 +54,6 @@ export async function loadWorldModels(room: Room, progress: (value: number) => v
           fitToBounds(model,new THREE.Vector3(4.5,1.8,2.8));
           model.position.z -= 4.25;
           room.scene.add(model); room.desk.visible = false;
-        } else if (kind === 'keeper') {
-          fitToBounds(model,new THREE.Vector3(1.2,1.75,1.4));
-          room.football.keeper.clear(); room.football.keeper.add(model);
         }
       } catch (error) {
         console.warn('3D-Modell konnte nicht geladen werden; die eingebaute Version bleibt aktiv:', url, error);

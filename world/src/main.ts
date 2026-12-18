@@ -15,6 +15,7 @@ const beatAudio=$<HTMLAudioElement>('beat-audio');
 const query=new URLSearchParams(location.search);
 const touch=matchMedia('(pointer: coarse)').matches;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const returning=Boolean((window as Window & {__worldReturning?:boolean}).__worldReturning);
 const routePart=location.pathname.split('/').filter(Boolean).pop();
 if(routePart==='beats')location.replace('/beatmanager/');
 const directStation: 'beats'|'board'|null =
@@ -25,7 +26,7 @@ room.camera.position.set(0,1.65,query.get('spawn')==='desk'||directStation?-.3:2
 room.camera.rotation.order='YXZ';
 type State='intro'|'welcome'|'playing'|'panel'|'station'|'seated'|'transition';
 let state:State='intro', assetsReady=false, waitingForAssets=false;
-const useIntro=!directStation&&query.get('spawn')!=='desk'&&!reduced;
+const useIntro=!returning&&!directStation&&query.get('spawn')!=='desk'&&!reduced;
 intro.dataset.mode=useIntro?'journey':'loading';
 const fall=useIntro?new FallScene():null;
 let fallReleased=false;
@@ -95,7 +96,9 @@ function landInRoom() {
     .to(room.camera.position,{y:.38,duration:.13,ease:'power2.out'})
     .to(room.camera.position,{y:1.65,duration:1.05,ease:'power2.inOut'});
 }
-if(!useIntro)showWelcome();
+if(returning&&!directStation){
+  intro.hidden=true;firstEntry=false;state='playing';hud.hidden=false;
+}else if(!useIntro)showWelcome();
 $('skip').addEventListener('click',()=>{
   if(!assetsReady)intro.dataset.mode='loading';
   showWelcome();
@@ -230,8 +233,7 @@ function interact(){
     state='transition';document.exitPointerLock?.();hud.hidden=true;
     const destination=new URL('/',location.origin);destination.searchParams.set('mode','game');
     gsap.to(room.camera.position,{x:-.25,y:1.95,z:-4.75,duration:reduced?0:1.15,ease:'power2.inOut',onComplete:()=>{location.href=destination.href;}});
-  }else if(nearest==='penalty')location.href='https://pozitunu.cyon.site/';
-  else if(nearest==='beats')location.href='/beatmanager/';
+  }else if(nearest==='beats')location.href='/beatmanager/';
   else if(nearest==='sofa')sitDown();
   else enterStation(nearest);
 }
@@ -270,7 +272,7 @@ function move(dt: number, time: number) {
   const length = Math.hypot(forward, side) || 1;
   const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) / length * dt * 2.7;
   const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) / length * dt * 2.7;
-  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.9 && Math.abs(z) < 1.9) || (x > 1.72 && x < 5.75 && Math.abs(z) > 2.07 && Math.abs(z) < 2.96) || (x < -4.88 && z > 2.5 && z < 5.5) || (x > 2.05 && x < 5.05 && z > 4.78) || Math.hypot(x - 5.5, z + 4.6) < .62 || Math.hypot(x + 5.5, z + 4.75) < .56;
+  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 1.38 && Math.abs(z) < 2.15) || (x < -4.88 && z > 2.5 && z < 5.5) || (x > 2.05 && x < 5.05 && z > 4.78) || Math.hypot(x - 5.5, z + 4.6) < .62 || Math.hypot(x + 5.5, z + 4.75) < .56;
   const p = room.camera.position;
   const oldX=p.x,oldZ=p.z;
   if (!collides(p.x + dx, p.z)) p.x += dx;
@@ -308,7 +310,6 @@ function animate(){
     nearest=candidate?.id||null;interaction.hidden=!candidate;
     if(candidate)interaction.textContent=(touch?'':'[ E ]  ')+t(candidate.label);
   }
-  room.football.update(dt);
   room.camera.rotation.set(pitch,yaw,0);
   room.render();
 }

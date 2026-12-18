@@ -7,6 +7,9 @@ export let isRTL = false;
 let remoteTranslations = null;
 
 const english = {
+  "Ein beleuchtetes Fussballstadion und drei Fotos zeigen Philippes Hobby: Fussball beim FC Brugg.":"An illuminated football stadium and three photos show Philippe’s hobby: playing football for FC Brugg.",
+  "Entdecke meinen Arbeitsplatz, die Beat-Ecke und meine Leidenschaft für Fussball.":"Explore my workspace, beat corner and passion for football.",
+  "FUSSBALL IST MEIN HOBBY":"FOOTBALL IS MY HOBBY",
   "Goofy Ahh Penalties spielen":"Play Goofy Ahh Penalties",
   "Neben einem kleinen Fussballstadion hängen drei Fotos von Philippe beim FC Brugg. Das Stadion führt zu Goofy Ahh Penalties, entwickelt von Philippe Saxer und Florian Halter.":"Three photos of Philippe playing for FC Brugg hang beside a small football stadium. The stadium leads to Goofy Ahh Penalties, developed by Philippe Saxer and Florian Halter.",
   "Entdecke meinen Arbeitsplatz, die Beat-Ecke und Goofy Ahh Penalties.":"Explore my workspace, beat corner and Goofy Ahh Penalties.",
