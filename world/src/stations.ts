@@ -130,8 +130,8 @@ export class ProjectBoard {
   constructor(scene: THREE.Scene, _input: HTMLInputElement) {
     this.load();
     const board = createBoardArt(() => this.ink);
-    board.root.scale.setScalar(2.45 / 23.5);
-    board.root.position.set(0, 1.7, 6.08);
+    board.root.scale.setScalar(3.1 / 23.5);
+    board.root.position.set(0, 1.55, 6.08);
     board.root.rotation.y = Math.PI;
     scene.add(board.root);
     this.view = { screen: board.clickables[0] };

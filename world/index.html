@@ -42,7 +42,7 @@
   <div id="welcome" class="overlay" hidden><div class="panel welcome-panel">
     <span class="eyebrow">WILLKOMMEN IN MEINER WELT</span><h1>Schön, dass du hier bist.</h1>
     <p>Entdecke meinen Arbeitsplatz, die Beat-Ecke und meine Leidenschaft für Fussball.</p>
-    <div class="instructions"><span><b>W A S D</b> Bewegen</span><span><b>MAUS</b> Umsehen</span><span><b>E</b> Interagieren</span><span><b>LEERTASTE</b> Springen</span></div>
+    <div class="instructions"><span><b>W A S D</b> Bewegen</span><span><b>MAUS</b> Umsehen</span><span><b>E</b> Interagieren</span><span><b>LEERTASTE</b> Springen</span><span><b>SHIFT</b> Rennen</span></div>
     <button id="start" class="primary" type="button">Raum betreten</button><a href="/">Direkt zum Portfolio</a>
     <nav class="station-links" aria-label="Station direkt öffnen">
       <a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
@@ -61,6 +61,7 @@
   <div id="settings" class="overlay" hidden><div class="panel">
     <span class="eyebrow">PAUSE / EINSTELLUNGEN</span><h2>Ein Moment Ruhe.</h2><p>Wähle die Darstellung, die zu deinem Gerät passt.</p>
     <label for="quality">Grafik</label><select id="quality"><option value="high">Hohe Qualität</option><option value="performance">Performance</option></select>
+    <label for="sensitivity">Blickempfindlichkeit</label><input id="sensitivity" class="range" type="range" min="0.4" max="2.2" step="0.1" value="1">
     <button id="resume" class="primary" type="button">Weiter erkunden</button><button id="sound-toggle" class="secondary" type="button">Ton: an</button>
     <nav class="station-links" aria-label="Navigation">
       <a href="/">Zum Portfolio</a>

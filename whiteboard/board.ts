@@ -45,7 +45,8 @@ try {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // PCFSoftShadowMap is deprecated in three r182; PCF with a radius gives soft edges.
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x101c15);
   scene.fog = new THREE.Fog(0x101c15, 25, 48);
@@ -55,7 +56,7 @@ try {
   sun.position.set(-5, 12, 9); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 12, bottom: -4, near: .1, far: 35 });
-  sun.shadow.normalBias = .03; scene.add(sun);
+  sun.shadow.normalBias = .03; sun.shadow.radius = 4; scene.add(sun);
   const glow = new THREE.PointLight(0xb7d9a6, 38, 20, 2); glow.position.set(1, 8, 5); scene.add(glow);
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ color: 0x1a2b20, roughness: .85 }));

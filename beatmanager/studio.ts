@@ -5,6 +5,7 @@ import { beats } from '../world/src/data';
 import { createMusicStudio, type StudioAction } from '../world/src/music-studio';
 import { pianoNotes, drumPads, noteName } from '../world/src/midi';
 import { StudioInstrument } from './instrument';
+import { createAcousticWall } from '../world/src/atmosphere';
 
 const $=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const audio=$<HTMLAudioElement>('audio'),play=$<HTMLButtonElement>('play');
@@ -75,15 +76,19 @@ try{
   const canvas=$<HTMLCanvasElement>('studio-canvas');
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x122018);scene.fog=new THREE.Fog(0x122018,14,28);
   const camera=new THREE.PerspectiveCamera(38,1,.05,60);
   scene.add(new THREE.HemisphereLight(0xe6f2dc,0x172018,1.7));
-  const key=new THREE.DirectionalLight(0xffe1bb,3.1);key.position.set(-3,7,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+  const key=new THREE.DirectionalLight(0xffe1bb,3.1);key.position.set(-3,7,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=3;
   Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:20});key.shadow.normalBias=.02;scene.add(key);
   const fill=new THREE.PointLight(0xb7e5b1,28,12,2);fill.position.set(4,3,-2);scene.add(fill);
   const rim=new THREE.PointLight(0xf7c992,18,9,2);rim.position.set(-4,2,-1);scene.add(rim);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x18271d,roughness:1}));floor.position.y=-1.02;floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+  // Same acoustic panels and sign as the beat corner in the room, behind the speakers.
+  const backWall=new THREE.Mesh(new THREE.PlaneGeometry(40,14),new THREE.MeshStandardMaterial({color:0x213a29,roughness:.9}));
+  backWall.position.set(0,5.98,-3.4);backWall.receiveShadow=true;scene.add(backWall);
+  const acoustic=createAcousticWall();acoustic.scale.setScalar(1.3);acoustic.position.set(0,-.67,-3.32);scene.add(acoustic);
   studio=createMusicStudio();scene.add(studio.root);draw();renderer.shadowMap.needsUpdate=true;
   const frames=[
     {p:new THREE.Vector3(0,.73,.90),l:new THREE.Vector3(0,.63,-1.12)},

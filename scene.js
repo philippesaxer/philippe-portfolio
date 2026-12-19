@@ -18,7 +18,7 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
     const invalidate=()=>{renderDirty=true;if(!frame && !document.hidden && document.body.classList.contains('immersive'))frame=requestAnimationFrame(render);};
     const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
     const pixelRatio=()=>Math.min(devicePixelRatio,2,Math.sqrt(3500000/(innerWidth*innerHeight)));
-    renderer.setPixelRatio(pixelRatio());renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+    renderer.setPixelRatio(pixelRatio());renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
     const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.1,100);
     const environment=new RoomEnvironment();
     // Tint the studio reflection sources as well as the direct lights so metal
@@ -26,7 +26,7 @@ export function initScene({skills,projects,onSkillSelect,onPageChange,onStationC
     environment.traverse(object=>{if(object.isLight)object.color.set(0xffe4c4);if(object.material?.emissiveIntensity>0)object.material.emissive.set(0xffe8d1);});
     const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(environment,.08).texture;scene.environmentIntensity=.2;environment.dispose();pmrem.dispose();
     scene.add(new THREE.HemisphereLight(0xffdfbc,0x30251f,.85));
-    const sun=new THREE.DirectionalLight(0xffc995,2.35);sun.position.set(-4,8,5);sun.castShadow=true;const shadowSize=coarse.matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:30});sun.shadow.bias=-.00025;sun.shadow.normalBias=.025;scene.add(sun);
+    const sun=new THREE.DirectionalLight(0xffc995,2.35);sun.position.set(-4,8,5);sun.castShadow=true;const shadowSize=coarse.matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:30});sun.shadow.bias=-.00025;sun.shadow.normalBias=.025;sun.shadow.radius=3;scene.add(sun);
     const rim=new THREE.DirectionalLight(0xffd4a6,.42);rim.position.set(5,4,-6);scene.add(rim);
     const lampLight=new THREE.PointLight(0xffbd75,5.5,4.5,2);lampLight.position.set(-2.35,2.05,-1.35);scene.add(lampLight);
     const mat=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.75,...options});
