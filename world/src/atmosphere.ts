@@ -127,12 +127,11 @@ export function addCeiling(parent: THREE.Object3D) {
 }
 
 // Floating markers with name labels show where something can be opened; the nearest one lights up.
-const markers: Record<StationId, { position: [number, number, number]; name: string }> = {
+const markers: Partial<Record<StationId, { position: [number, number, number]; name: string }>> = {
   desk: { position: [-.25, 2.72, -4.95], name: 'Portfolio' },
-  football: { position: [4.85, 3.3, 0], name: 'Goofy Ahh Penalties' },
+  football: { position: [4.85, 3.3, 0], name: 'Fussball' },
   beats: { position: [-4.8, 1.98, 0], name: 'Beat-Studio' },
-  board: { position: [0, 3.15, 5.95], name: 'Whiteboard' },
-  sofa: { position: [3.55, 2.05, 5.6], name: 'Couch' }
+  board: { position: [0, 3.15, 5.95], name: 'Whiteboard' }
 };
 function labelSprite(text: string) {
   const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d')!;
@@ -154,7 +153,7 @@ export class InteractionMarkers {
   private items = new Map<StationId, { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; label: THREE.Sprite; labelMaterial: THREE.SpriteMaterial; baseScale: THREE.Vector3; glow: number }>();
   constructor(parent: THREE.Object3D) {
     const geometry = new THREE.OctahedronGeometry(.06, 0);
-    for (const [id, { position: [x, y, z], name }] of Object.entries(markers) as [StationId, typeof markers[StationId]][]) {
+    for (const [id, { position: [x, y, z], name }] of Object.entries(markers) as [StationId, { position: [number, number, number]; name: string }][]) {
       const material = new THREE.MeshBasicMaterial({ color: 0xc8f0b4, transparent: true, opacity: .35, depthWrite: false, toneMapped: false });
       const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); mesh.scale.y = 1.6; parent.add(mesh);
       const { sprite, material: labelMaterial } = labelSprite(t(name));
@@ -165,7 +164,7 @@ export class InteractionMarkers {
   update(dt: number, time: number, nearest: StationId | null, visible: boolean, animate: boolean) {
     let index = 0;
     for (const [id, item] of this.items) {
-      const [, y] = markers[id].position;
+      const [, y] = markers[id]!.position;
       item.glow = THREE.MathUtils.damp(item.glow, id === nearest ? 1 : 0, 8, dt);
       const bob = animate ? Math.sin(time * 1.8 + index) * .035 : 0;
       item.mesh.visible = item.label.visible = visible;
