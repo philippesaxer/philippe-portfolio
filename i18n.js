@@ -7,7 +7,11 @@ export let isRTL = false;
 let remoteTranslations = null;
 
 const english = {
-  "Ein offener Fussballspind mit Trikot, Schuhen und Ball sowie drei Fotos zeigen Philippes Hobby: Fussball beim FC Brugg. Am Spind kannst du Goofy Ahh Penalties spielen.":"An open football locker with a jersey, boots and a ball, plus three photos, show Philippe’s hobby: playing football for FC Brugg. At the locker, you can play Goofy Ahh Penalties.",
+  "Ein offener Fussballspind mit Trikot, Schuhen und Ball sowie drei Fotos zeigen Philippes Hobby: Fussball beim FC Brugg. Ein Poster zeigt, dass Philippe Saxer Goofy Ahh Penalties mit Florian Halter entwickelt hat. Am Spind kannst du das Spiel öffnen.":"An open football locker with a jersey, boots and a ball, plus three photos, show Philippe’s hobby: playing football for FC Brugg. A poster says Philippe Saxer developed Goofy Ahh Penalties with Florian Halter. You can open the game at the locker.",
+  "GEMEINSAM ENTWICKELT":"DEVELOPED TOGETHER",
+  "Gemeinsam mit":"Developed with",
+  "meinem Kollegen":"my friend",
+  "entwickelt.":"Florian.",
   "FUSSBALL":"FOOTBALL",
   "IST MEIN HOBBY":"IS MY HOBBY",
   "Ich spiele mit Leidenschaft":"I love playing",

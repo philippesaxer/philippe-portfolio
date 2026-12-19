@@ -130,6 +130,51 @@ export class FootballArea {
     const tape = new THREE.MeshStandardMaterial({ color: 0xc9c6ae, transparent: true, opacity: .72, roughness: .9 });
     for (const x of [-.63, -.18]) { const strip = box(door, .15, .05, .004, tape, x, 1.96, .032); strip.rotation.z = x < -.4 ? -.13 : .12; }
 
+    // The second door folds back towards the wall, keeping the adjacent photos clear.
+    const gameDoor = new THREE.Group(); gameDoor.name = 'football-game-door';
+    gameDoor.position.set(.82, 0, .66); gameDoor.rotation.y = .78; locker.add(gameDoor);
+    box(gameDoor, .81, 2.42, .045, painted, .405, 1.34, 0, .015);
+    for (const y of [.28, 2.40]) {
+      box(gameDoor, .77, .022, .017, edge, .405, y, .029, .006);
+      cylinder(locker, .025, .12, steel, .81, y, .66);
+    }
+    for (let i = 0; i < 5; i++) box(gameDoor, .32, .012, .007, edge, .40, 2.25 - i * .043, .027, .003);
+    box(gameDoor, .045, .22, .04, steel, .69, 1.28, .045, .012);
+
+    const gamePoster = document.createElement('canvas'); gamePoster.width = 768; gamePoster.height = 1152;
+    const g = gamePoster.getContext('2d')!;
+    g.fillStyle = '#eee8d9'; g.fillRect(0, 0, 768, 1152);
+    g.strokeStyle = '#c7bda6'; g.lineWidth = 5; g.strokeRect(22, 22, 724, 1108);
+    g.fillStyle = '#1b2931'; g.fillRect(48, 48, 672, 16);
+    g.textAlign = 'center'; g.fillStyle = '#687a70'; g.font = '700 34px system-ui';
+    g.fillText(t('GEMEINSAM ENTWICKELT'), 384, 145, 630);
+    g.fillStyle = '#1b2931'; g.font = '900 86px system-ui'; g.fillText('GOOFY AHH', 384, 277, 640);
+    g.font = '900 80px system-ui'; g.fillText('PENALTIES', 384, 376, 640);
+    g.fillStyle = '#d1aa46'; g.fillRect(264, 423, 240, 8);
+    g.fillStyle = '#263a34'; g.font = '600 49px system-ui';
+    g.fillText(t('Gemeinsam mit'), 384, 525, 620);
+    g.fillText(t('meinem Kollegen'), 384, 590, 620);
+    g.fillText(t('entwickelt.'), 384, 655, 620);
+    g.fillStyle = '#1b2931'; g.font = '750 38px system-ui';
+    g.fillText('PHILIPPE SAXER', 384, 752, 620);
+    g.fillText('& FLORIAN HALTER', 384, 810, 620);
+    // A small controller icon identifies the project as a game.
+    g.strokeStyle = '#647d6c'; g.lineWidth = 9; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(278, 900); g.lineTo(490, 900); g.quadraticCurveTo(526, 900, 540, 934);
+    g.lineTo(557, 984); g.quadraticCurveTo(565, 1014, 540, 1018); g.lineTo(487, 986);
+    g.lineTo(281, 986); g.lineTo(228, 1018); g.quadraticCurveTo(203, 1014, 211, 984);
+    g.lineTo(228, 934); g.quadraticCurveTo(242, 900, 278, 900); g.stroke();
+    g.beginPath(); g.moveTo(270, 944); g.lineTo(318, 944); g.moveTo(294, 920); g.lineTo(294, 968); g.stroke();
+    g.fillStyle = '#647d6c'; for (const [x, y] of [[459, 933], [488, 954]]) { g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#1b2931'; g.fillRect(48, 1084, 672, 20);
+    const gamePosterTexture = new THREE.CanvasTexture(gamePoster); gamePosterTexture.colorSpace = THREE.SRGBColorSpace; gamePosterTexture.anisotropy = 8;
+    const gamePaper = new THREE.Mesh(new THREE.PlaneGeometry(.65, .98), new THREE.MeshStandardMaterial({ map: gamePosterTexture, roughness: 1 }));
+    gamePaper.name = 'football-hobby-poster'; gamePaper.position.set(.405, 1.45, .027); gameDoor.add(gamePaper);
+    // Keep both doors in place while swapping their poster designs.
+    paper.material.map = gamePosterTexture; paper.material.needsUpdate = true; paper.name = 'football-game-poster';
+    gamePaper.material.map = posterTexture; gamePaper.material.needsUpdate = true;
+    for (const x of [.18, .63]) { const strip = box(gameDoor, .15, .05, .004, tape, x, 1.96, .032); strip.rotation.z = x < .4 ? -.12 : .13; }
+
     // Keep built-in shapes available if a model cannot be loaded.
     const jerseyFallback = new THREE.Group(), bootsFallback = new THREE.Group(), ballFallback = new THREE.Group();
     locker.add(jerseyFallback, bootsFallback, ballFallback);
