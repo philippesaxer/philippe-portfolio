@@ -24,6 +24,12 @@ let room:Room;
 try { room=new Room(canvas); } catch(error) { console.error(error);intro.hidden=true;$('error').hidden=false;throw error; }
 room.camera.position.set(0,1.65,query.get('spawn')==='desk'||directStation?-.3:2.8);
 room.camera.rotation.order='YXZ';
+// Portrait screens keep a comfortable horizontal field of view instead of a narrow tunnel.
+function baseFov(){
+  const aspect=room.camera.aspect;
+  return aspect>=1?75:Math.min(88,2*Math.atan(Math.tan(36*Math.PI/180)/aspect)*180/Math.PI);
+}
+room.camera.fov=baseFov();room.camera.updateProjectionMatrix();
 type State='intro'|'welcome'|'playing'|'panel'|'station'|'seated'|'transition';
 let state:State='intro', assetsReady=false, waitingForAssets=false;
 const useIntro=!returning&&!directStation&&query.get('spawn')!=='desk'&&!reduced;
@@ -40,9 +46,11 @@ const keys=new Set<string>(),touchKeys=new Set<string>();
 const clock=new THREE.Clock(),raycaster=new THREE.Raycaster();
 let lastStep=0;
 const eyeHeight=1.65,jumpGravity=14.4;
+const walkSpeed=2.7,sprintSpeed=4.4;
 let jumpHeight=0,jumpVelocity=0,landingDip=0,walkPhase=0,walkAmount=0;
+const velocity=new THREE.Vector2();
 function resetMovementAnimation(){
-  jumpHeight=0;jumpVelocity=0;landingDip=0;walkPhase=0;walkAmount=0;
+  jumpHeight=0;jumpVelocity=0;landingDip=0;walkPhase=0;walkAmount=0;velocity.set(0,0);
 }
 function jump(){
   if(state!=='playing'||jumpHeight>0||jumpVelocity!==0)return;
@@ -75,7 +83,7 @@ function showWelcome() {
   if(state!=='intro'&&state!=='transition')return;
   if(!assetsReady){waitingForAssets=true;return;}
   releaseIntro();waitingForAssets=false;intro.hidden=true;$('portal-flash').hidden=true;
-  room.camera.fov=75;room.camera.updateProjectionMatrix();
+  room.camera.fov=baseFov();room.camera.updateProjectionMatrix();
   if(directStation&&firstEntry){
     firstEntry=false;welcome.hidden=true;state='playing';
     enterStation(directStation);
@@ -90,7 +98,7 @@ function landInRoom() {
   room.camera.position.set(0,4.65,2.8);room.camera.fov=98;room.camera.updateProjectionMatrix();pitch=-.24;
   const look={pitch:-.24};
   gsap.to(look,{pitch:0,duration:1.9,ease:'power2.out',onUpdate:()=>{pitch=look.pitch;}});
-  gsap.to(room.camera,{fov:75,duration:1.9,ease:'power2.out',onUpdate:()=>room.camera.updateProjectionMatrix()});
+  gsap.to(room.camera,{fov:baseFov(),duration:1.9,ease:'power2.out',onUpdate:()=>room.camera.updateProjectionMatrix()});
   gsap.timeline({onComplete:showWelcome})
     .to(room.camera.position,{y:.45,duration:.7,ease:'power3.in'})
     .to(room.camera.position,{y:.38,duration:.13,ease:'power2.out'})
@@ -104,7 +112,11 @@ $('skip').addEventListener('click',()=>{
   showWelcome();
 });
 if((window as Window & {__worldIntroSkip?:boolean}).__worldIntroSkip)showWelcome();
-function lockPointer(){if(!touch&&document.pointerLockElement!==canvas)void canvas.requestPointerLock?.();}
+function lockPointer(){
+  if(touch||document.pointerLockElement===canvas)return;
+  // Browsers reject a lock requested too soon after leaving it; the next click retries.
+  try { const request=canvas.requestPointerLock?.() as unknown as Promise<void>|undefined; request?.catch?.(()=>{}); } catch { /* Ignored. */ }
+}
 function begin() {
   welcome.hidden=true;settings.hidden=true;tone(330);
   if(firstEntry&&directStation){
@@ -117,7 +129,7 @@ function begin() {
 $('start').addEventListener('click',begin);
 $('resume').addEventListener('click',begin);
 function openPanel(){
-  state='panel';keys.clear();touchKeys.clear();document.exitPointerLock?.();settings.hidden=false;
+  state='panel';keys.clear();touchKeys.clear();velocity.set(0,0);document.exitPointerLock?.();settings.hidden=false;
 }
 $('settings-open').addEventListener('click',openPanel);
 document.addEventListener('pointerlockchange',()=>{
@@ -125,7 +137,8 @@ document.addEventListener('pointerlockchange',()=>{
 });
 document.addEventListener('mousemove',event=>{
   if(state!=='playing'||document.pointerLockElement!==canvas)return;
-  yaw-=event.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-event.movementY*.0022,-1.25,1.25);
+  const speed=.0022*sensitivity;
+  yaw-=event.movementX*speed;pitch=THREE.MathUtils.clamp(pitch-event.movementY*speed,-1.25,1.25);
 });
 function stationHit(event:PointerEvent) {
   if(state!=='station'||!activeStation)return;
@@ -148,7 +161,7 @@ function tweenView(to:{position:THREE.Vector3;yaw:number;pitch:number;fov:number
 function stationTarget(which:'beats'|'board'){
   const horizontal=2*Math.tan(55*Math.PI/360)*room.camera.aspect*(touch?.9:.78);
   const beatDistance=Math.max(1.45,1.65/horizontal);
-  const boardDistance=Math.max(2.0,2.45/horizontal*(touch?.75:1));
+  const boardDistance=Math.max(2.0,3.1/horizontal*(touch?.75:1));
   return which==='beats'
     ?{position:new THREE.Vector3(-4.819+beatDistance,1.88,0),yaw:Math.PI/2,pitch:0,fov:55}
     :{position:new THREE.Vector3(0,2.2,6.099-boardDistance),yaw:Math.PI,pitch:0,fov:55};
@@ -190,8 +203,8 @@ canvas.addEventListener('pointerdown',event=>{
 canvas.addEventListener('pointermove',event=>{
   if(state==='seated'&&lastTouch){yaw-=(event.clientX-lastTouch.x)*.006;pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006,-1.0,1.0);lastTouch={x:event.clientX,y:event.clientY};return;}
   if(!touch||!lastTouch||state!=='playing')return;
-  yaw-=(event.clientX-lastTouch.x)*.006;
-  pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006,-1.25,1.25);
+  yaw-=(event.clientX-lastTouch.x)*.006*sensitivity;
+  pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006*sensitivity,-1.25,1.25);
   lastTouch={x:event.clientX,y:event.clientY};
 });
 window.addEventListener('pointerup',()=>{lastTouch=null;});
@@ -265,20 +278,36 @@ $('sofa-stand').addEventListener('click',standUp);
 const quality=$<HTMLSelectElement>('quality');
 quality.value=touch?'performance':'high';room.setQuality(quality.value);
 quality.addEventListener('change',()=>room.setQuality(quality.value));
+const sensitivityInput=$<HTMLInputElement>('sensitivity');
+let sensitivity=1;
+try { const stored=Number(localStorage.getItem('world-sensitivity')); if(stored>=.4&&stored<=2.2)sensitivity=stored; } catch { /* Storage is optional. */ }
+sensitivityInput.value=String(sensitivity);
+sensitivityInput.addEventListener('input',()=>{
+  sensitivity=Number(sensitivityInput.value)||1;
+  try { localStorage.setItem('world-sensitivity',String(sensitivity)); } catch { /* Storage is optional. */ }
+});
 $('sound-toggle').addEventListener('click',()=>{muted=!muted;beatAudio.muted=muted;$('sound-toggle').textContent=t(muted?'Ton: aus':'Ton: an');});
 
 function move(dt: number, time: number) {
   const forward = Number(keys.has('KeyW') || keys.has('ArrowUp') || touchKeys.has('forward')) - Number(keys.has('KeyS') || keys.has('ArrowDown') || touchKeys.has('back'));
   const side = Number(keys.has('KeyD') || keys.has('ArrowRight') || touchKeys.has('right')) - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touchKeys.has('left'));
   const length = Math.hypot(forward, side) || 1;
-  const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) / length * dt * 2.7;
-  const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) / length * dt * 2.7;
-  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.48 && Math.abs(z) < 1.98) || (x < -4.88 && z > 2.5 && z < 5.5) || (x > 1.78 && x < 5.32 && z > 4.75) || Math.hypot(x - 5.15, z + 4.7) < .78 || Math.hypot(x + 5.15, z + 4.75) < .78;
+  const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const speed = sprinting && forward > 0 ? sprintSpeed : walkSpeed;
+  // Ease into and out of motion; slightly faster braking than accelerating feels responsive.
+  const targetX = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) / length * speed;
+  const targetZ = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) / length * speed;
+  const rate = reduced ? 30 : (forward || side ? 9 : 12);
+  velocity.x = THREE.MathUtils.damp(velocity.x, targetX, rate, dt);
+  velocity.y = THREE.MathUtils.damp(velocity.y, targetZ, rate, dt);
+  const dx = velocity.x * dt, dz = velocity.y * dt;
+  const collides = (x: number, z: number) => Math.abs(x) > 5.85 || Math.abs(z) > 6.05 || (Math.abs(x) < 2.55 && z < -2.6) || (x < -4.35 && z > -1.8 && z < 1.8) || (x > 4.48 && Math.abs(z) < 1.98) || (x < -4.88 && z > 2.5 && z < 5.5) || (x > 1.78 && x < 5.32 && z > 4.75) || Math.hypot(x - 5.15, z + 4.7) < .78 || Math.hypot(x + 5.15, z + 4.75) < .78 || Math.hypot(x - 5.6, z - 5.85) < .5 || Math.hypot(x - .95, z + 2.75) < .5;
   const p = room.camera.position;
   const oldX=p.x,oldZ=p.z;
-  if (!collides(p.x + dx, p.z)) p.x += dx;
-  if (!collides(p.x, p.z + dz)) p.z += dz;
-  const moving=Math.hypot(p.x-oldX,p.z-oldZ)>0.00001;
+  if (!collides(p.x + dx, p.z)) p.x += dx; else velocity.x = 0;
+  if (!collides(p.x, p.z + dz)) p.z += dz; else velocity.y = 0;
+  const stepDistance=Math.hypot(p.x-oldX,p.z-oldZ);
+  const moving=stepDistance>dt*.6;
   if(jumpVelocity!==0||jumpHeight>0){
     jumpHeight+=jumpVelocity*dt-.5*jumpGravity*dt*dt;
     jumpVelocity-=jumpGravity*dt;
@@ -287,9 +316,10 @@ function move(dt: number, time: number) {
   landingDip=THREE.MathUtils.damp(landingDip,0,12,dt);
   const walking=moving&&jumpHeight===0&&jumpVelocity===0&&!reduced;
   walkAmount=THREE.MathUtils.damp(walkAmount,walking?1:0,10,dt);
-  if(walking)walkPhase+=dt*10;
+  if(walking)walkPhase+=stepDistance/walkSpeed*10;
   p.y=eyeHeight+jumpHeight-landingDip+Math.sin(walkPhase)*.025*walkAmount;
-  if(moving&&jumpHeight===0&&jumpVelocity===0&&time-lastStep>.48){tone(65,.035);lastStep=time;}
+  const stepInterval=.48*walkSpeed/Math.max(stepDistance/dt,walkSpeed*.5);
+  if(moving&&jumpHeight===0&&jumpVelocity===0&&time-lastStep>stepInterval){tone(65,.035);lastStep=time;}
 }
 function animate(){
   requestAnimationFrame(animate);
@@ -318,11 +348,13 @@ function animate(){
     nearest=candidate?.id||null;interaction.hidden=!candidate;
     if(candidate)interaction.textContent=(touch?'':'[ E ]  ')+t(candidate.label);
   }
+  room.update(dt,time,state==='playing'?nearest:null,state!=='station'&&!room.focusMode,!reduced);
   room.camera.rotation.set(pitch,yaw,0);
   room.render();
 }
 window.addEventListener('resize',()=>{
   room.resize();fall?.resize();
+  if(['playing','welcome','panel','seated'].includes(state)){room.camera.fov=baseFov();room.camera.updateProjectionMatrix();}
   if(state==='station'&&activeStation){
     const target=stationTarget(activeStation);
     room.camera.position.copy(target.position);yaw=target.yaw;pitch=target.pitch;

@@ -13,6 +13,9 @@ import { floorMaterial } from './materials';
 import { addDecor } from './decor';
 import { BeatStation, ProjectBoard } from './stations';
 import { createMusicStudio } from './music-studio';
+import { addBeatCorner, addCeiling, addFloorLamp, addWindow, InteractionMarkers } from './atmosphere';
+import type { StationId } from './data';
+import { createOfficeChair, createStool } from './seating';
 
 export class Room {
   scene = new THREE.Scene();
@@ -28,18 +31,19 @@ export class Room {
   decorReady: Promise<void>;
   quality = 'high';
   focusMode = false;
+  markers: InteractionMarkers;
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene.background = new THREE.Color(0x101c16);
     this.scene.fog = new THREE.Fog(0x101c16, 13, 32);
     const environment = new RoomEnvironment();
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(environment, .08).texture;
+    this.scene.environment = pmrem.fromScene(environment, .04).texture;
     this.scene.environmentIntensity = .22;
     environment.dispose(); pmrem.dispose();
     this.scene.add(new THREE.HemisphereLight(0xd2ebc8, 0x19180f, 1.1));
@@ -47,7 +51,7 @@ export class Room {
     light.position.set(-5, 8, 5); light.castShadow = true;
     light.shadow.mapSize.set(1024, 1024);
     Object.assign(light.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .1, far: 25 });
-    light.shadow.normalBias = .025; this.scene.add(light);
+    light.shadow.normalBias = .025; light.shadow.radius = 3; this.scene.add(light);
     const glow = new THREE.PointLight(0xb8efb6, 10, 6, 2); glow.position.set(0, 2.3, -4.5); this.scene.add(glow);
     const warm = new THREE.PointLight(0xffc58e, 18, 9, 2); warm.position.set(-4.2, 3, 0); this.scene.add(warm);
     const mat = (color: number, options: any = {}) => new THREE.MeshStandardMaterial({ color, roughness: .8, ...options });
@@ -59,15 +63,19 @@ export class Room {
     this.roomShell = new THREE.Group(); this.scene.add(this.roomShell);
     box(this.roomShell, 12.4, .2, 13, floorMaterial(), 0, -.1, 0);
     box(this.roomShell, 12.4, 5, .2, wall, 0, 2.5, -6.4);
-    box(this.roomShell, 12.4, 5, .2, wall, 0, 2.5, 6.4);
+    addWindow(this.roomShell, wall);
     box(this.roomShell, .2, 5, 13, wall, -6.2, 2.5, 0);
     box(this.roomShell, .2, 5, 13, wall, 6.2, 2.5, 0);
-    box(this.roomShell, 12.4, .2, 13, mat(0x1a2b20), 0, 5.1, 0);
+    box(this.roomShell, 12.4, .2, 13, mat(0x24372a), 0, 5.1, 0);
+    addCeiling(this.roomShell);
     // Skirting, wall panels and ceiling lights anchor the room visually.
     for (const z of [-6.28,6.28]) {
       box(this.roomShell,12.2,.16,.06,wood,0,.10,z);
       box(this.roomShell,12.2,.055,.06,metal,0,3.3,z);
     }
+    // Panels on the back wall match the front, leaving the window and board free.
+    for (const x of [-5.5,-1.75,1.75,3.0,4.25,5.5])
+      box(this.roomShell,.025,2.9,.025,mat(0x2a4430),x,1.7,6.27);
     for (const x of [-6.06,6.06]) {
       box(this.roomShell,.06,.16,12.4,wood,x,.10,0);
       box(this.roomShell,.06,.055,12.4,metal,x,3.3,0);
@@ -76,7 +84,7 @@ export class Room {
       box(this.roomShell,.025,2.9,.025,mat(0x2a4430),x,1.7,-6.27);
     for (const x of [-4,0,4]) {
       box(this.roomShell,1.1,.035,.18,mat(0x25392c),x,4.96,0,.02);
-      box(this.roomShell,.85,.012,.08,mat(0xb9c9a8,{emissive:0x92a881,emissiveIntensity:.7}),x,4.935,0,.01);
+      box(this.roomShell,.85,.012,.08,mat(0xb9c9a8,{emissive:0xd8e6c2,emissiveIntensity:1.1}),x,4.935,0,.01);
     }
     // Dimensions and furnishings mirror the existing procedural desk.
     const desk = this.desk = new THREE.Group(); desk.scale.setScalar(.62); desk.position.set(0, 1.03, -4.25); this.scene.add(desk);
@@ -120,6 +128,11 @@ export class Room {
     this.board = new ProjectBoard(this.scene,document.querySelector('#project-input') as HTMLInputElement);
     this.football = new FootballArea(this.scene, this.renderer);
     this.decorReady = addDecor(this.scene);
+    const chair = createOfficeChair(); chair.scale.setScalar(1.3); chair.position.set(.95, 0, -2.75); chair.rotation.y = .42; this.scene.add(chair);
+    const stool = createStool(); stool.scale.setScalar(1.15); stool.position.set(-4.55, 0, .6); this.scene.add(stool);
+    addBeatCorner(this.scene);
+    addFloorLamp(this.scene);
+    this.markers = new InteractionMarkers(this.scene);
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .16, .5, .9));
@@ -131,6 +144,9 @@ export class Room {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, value === 'performance' ? 1 : 1.5));
     this.renderer.shadowMap.enabled = value !== 'performance';
     this.resize();
+  }
+  update(dt: number, time: number, nearest: StationId | null, showMarkers: boolean, animate: boolean) {
+    this.markers.update(dt, time, nearest, showMarkers, animate);
   }
   resize() {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();

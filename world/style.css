@@ -114,3 +114,13 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .station-ui{width:max-content;max-width:calc(100vw - 20px);white-space:normal;flex-wrap:wrap;justify-content:center}
 .station-ui button,.station-ui a{overflow-wrap:anywhere}
 .intro-skip{max-width:calc(100vw - 48px);text-align:start}
+
+/* Look sensitivity slider in the pause menu. */
+.panel input.range{padding:0;height:28px;background:none;border:0;accent-color:#c5d9b2;cursor:pointer}
+
+/* Keep the welcome card fully visible on short laptop screens. */
+@media(max-height:820px) and (min-width:601px){
+  .welcome-panel h1{font-size:clamp(2.6rem,6.5vh,3.6rem);margin:.3em 0}
+  .welcome-panel .instructions{margin:1rem 0}
+  .welcome-panel{padding:clamp(22px,4vh,40px) clamp(26px,5vw,48px)}
+}
