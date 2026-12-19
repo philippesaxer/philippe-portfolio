@@ -67,7 +67,7 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   const furnishingsReady = upgradeFurnishings(scene, { shelf, bench, plants });
 
   // Football gallery beside the locker, facing into the room.
-  const gallery = new THREE.Group(); gallery.position.set(6.055, 0, 3.45); gallery.rotation.y = -Math.PI / 2; scene.add(gallery);
+  const gallery = new THREE.Group(); gallery.position.set(6.055, 0, 4.05); gallery.rotation.y = -Math.PI / 2; scene.add(gallery);
   const frame = new THREE.MeshStandardMaterial({ color: 0x382f27, roughness: .68 });
   const mat = new THREE.MeshStandardMaterial({ color: 0xe7e1ce, roughness: .95 });
   const paths = ['action.webp', 'portrait.webp', 'match.webp'];
@@ -94,7 +94,7 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   const label = new THREE.CanvasTexture(canvas); label.colorSpace = THREE.SRGBColorSpace; label.anisotropy = 8;
   const labelMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.74, .40), new THREE.MeshBasicMaterial({ map: label, toneMapped: false }));
   labelMesh.position.set(0, 1.24, .038); gallery.add(labelMesh);
-  const pictureLight = new THREE.PointLight(0xffe7c5, 8, 5, 2); pictureLight.position.set(4.65, 2.8, 3.45); scene.add(pictureLight);
+  const pictureLight = new THREE.PointLight(0xffe7c5, 8, 5, 2); pictureLight.position.set(4.65, 2.8, 4.05); scene.add(pictureLight);
 
 
   return Promise.all([...photoLoads, furnishingsReady]).then(() => undefined);

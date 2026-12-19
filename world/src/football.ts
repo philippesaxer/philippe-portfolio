@@ -15,6 +15,11 @@ export class FootballArea {
     locker.scale.setScalar(1.18);
     scene.add(locker);
 
+    // The two doors cover the cabinet width with a small seam when closed.
+    const cabinetWidth = 1.64, doorSeam = .004;
+    const hingeOffset = cabinetWidth / 2, doorWidth = (cabinetWidth - doorSeam) / 2;
+    const doorAngle = .58, doorHeight = 2.42;
+
     const box = (parent: THREE.Object3D, w: number, h: number, d: number, material: THREE.Material,
       x: number, y: number, z: number, radius = 0) => {
       const mesh = new THREE.Mesh(radius ? new RoundedBoxGeometry(w, h, d, 3, radius) : new THREE.BoxGeometry(w, h, d), material);
@@ -65,7 +70,7 @@ export class FootballArea {
     const shoeSole = new THREE.MeshStandardMaterial({ color: 0xc2bbaa, roughness: .88 });
 
     // Thin metal panels, shelves, feet, a rail and fasteners give the locker depth.
-    box(locker, 1.64, 2.46, .045, painted, 0, 1.34, .02, .015);
+    box(locker, cabinetWidth, 2.46, .045, painted, 0, 1.34, .02, .015);
     box(locker, .055, 2.46, .68, painted, -.80, 1.34, .34, .012);
     box(locker, .055, 2.46, .68, painted, .80, 1.34, .34, .012);
     for (const y of [.13, .53, 2.18, 2.56]) box(locker, 1.58, .055, .66, painted, 0, y, .34, .01);
@@ -93,8 +98,8 @@ export class FootballArea {
     }
 
     // The open door carries a paper poster on the inside.
-    const door = new THREE.Group(); door.position.set(-.82, 0, .66); door.rotation.y = .58; locker.add(door);
-    box(door, .81, 2.42, .045, painted, -.405, 1.34, 0, .015);
+    const door = new THREE.Group(); door.position.set(-hingeOffset, 0, .66); door.rotation.y = doorAngle; locker.add(door);
+    box(door, doorWidth, doorHeight, .045, painted, -doorWidth / 2, 1.34, 0, .015);
     for (const y of [.28, 2.40]) {
       box(door, .77, .022, .017, edge, -.405, y, .029, .006);
       cylinder(locker, .025, .12, steel, -.81, y, .66);
@@ -130,10 +135,10 @@ export class FootballArea {
     const tape = new THREE.MeshStandardMaterial({ color: 0xc9c6ae, transparent: true, opacity: .72, roughness: .9 });
     for (const x of [-.63, -.18]) { const strip = box(door, .15, .05, .004, tape, x, 1.96, .032); strip.rotation.z = x < -.4 ? -.13 : .12; }
 
-    // The second door folds back towards the wall, keeping the adjacent photos clear.
+    // Open the second door at the same angle, mirrored across the locker.
     const gameDoor = new THREE.Group(); gameDoor.name = 'football-game-door';
-    gameDoor.position.set(.82, 0, .66); gameDoor.rotation.y = .78; locker.add(gameDoor);
-    box(gameDoor, .81, 2.42, .045, painted, .405, 1.34, 0, .015);
+    gameDoor.position.set(hingeOffset, 0, .66); gameDoor.rotation.y = -doorAngle; locker.add(gameDoor);
+    box(gameDoor, doorWidth, doorHeight, .045, painted, doorWidth / 2, 1.34, 0, .015);
     for (const y of [.28, 2.40]) {
       box(gameDoor, .77, .022, .017, edge, .405, y, .029, .006);
       cylinder(locker, .025, .12, steel, .81, y, .66);
