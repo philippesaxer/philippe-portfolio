@@ -306,6 +306,7 @@ function move(dt: number, time: number) {
   const oldX=p.x,oldZ=p.z;
   if (!collides(p.x + dx, p.z)) p.x += dx; else velocity.x = 0;
   if (!collides(p.x, p.z + dz)) p.z += dz; else velocity.y = 0;
+  if(room.life.updateBall(dt,p.x,p.z,velocity.x,velocity.y,jumpHeight,collides))tone(110,.06);
   const stepDistance=Math.hypot(p.x-oldX,p.z-oldZ);
   const moving=stepDistance>dt*.6;
   if(jumpVelocity!==0||jumpHeight>0){

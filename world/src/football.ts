@@ -8,6 +8,7 @@ import { t } from '../../i18n.js';
 
 // The open locker sits against the right wall, beside the FC Brugg photographs.
 export class FootballArea {
+  onBallModel?: (model: THREE.Object3D) => void;
   constructor(scene: THREE.Object3D, renderer: THREE.WebGLRenderer) {
     const locker = new THREE.Group();
     locker.position.set(5.99, 0, 0);
@@ -306,6 +307,7 @@ export class FootballArea {
       fit(other, new THREE.Vector3(.22, .26, .37), .29, .16, .49); bootsFallback.visible = false;
     }).catch(error => console.warn('Schuhmodell konnte nicht geladen werden:', error));
     const ballReady = load('football').then(model => {
+      this.onBallModel?.(model.clone());
       fit(model, new THREE.Vector3(.25, .25, .25), .38, .56, .46); ballFallback.visible = false;
     }).catch(error => console.warn('Fussballmodell konnte nicht geladen werden:', error));
     void Promise.all([jerseyReady, bootsReady, ballReady]).finally(() => ktx2.dispose());

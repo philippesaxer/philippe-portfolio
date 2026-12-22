@@ -1,0 +1,154 @@
+import * as THREE from 'three';
+import { windowOpening } from './atmosphere';
+
+type Collides = (x: number, z: number) => boolean;
+const ballRadius = .13;
+
+// Small things that keep the room alive: a ball to kick, a real clock, coffee steam and the night sky.
+export class RoomLife {
+  private ball = new THREE.Group();
+  private ballVelocity = new THREE.Vector3();
+  private kickPause = 0;
+  private hands: { hour: THREE.Object3D; minute: THREE.Object3D; second: THREE.Object3D };
+  private steam: { sprite: THREE.Sprite; phase: number }[] = [];
+  private stars: THREE.MeshBasicMaterial[] = [];
+  private meteor: THREE.Mesh;
+  private nextMeteor = 5;
+  private meteorTime = 1;
+
+  constructor(private scene: THREE.Scene, cup: THREE.Vector3) {
+    this.ball.name = 'floor-ball'; this.ball.position.set(2.9, ballRadius, 1.9); scene.add(this.ball);
+    this.hands = this.addClock();
+    this.addSteam(cup);
+    this.meteor = this.addSky();
+  }
+
+  // The locker's ball model is shared, so the second ball costs no extra download.
+  setBallModel(model: THREE.Object3D) {
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model), size = bounds.getSize(new THREE.Vector3());
+    const scale = ballRadius * 2 / Math.max(size.x, size.y, size.z);
+    if (!Number.isFinite(scale)) return;
+    const center = bounds.getCenter(new THREE.Vector3());
+    const holder = new THREE.Group(); holder.scale.setScalar(scale);
+    model.position.sub(center); holder.add(model);
+    model.traverse(object => { if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; } });
+    this.ball.add(holder);
+  }
+
+  // Returns true when the ball was kicked in this frame.
+  updateBall(dt: number, x: number, z: number, speedX: number, speedZ: number, height: number, collides: Collides) {
+    if (!this.ball.children.length) return false;
+    const p = this.ball.position, v = this.ballVelocity;
+    let kicked = false;
+    this.kickPause = Math.max(0, this.kickPause - dt);
+    const dx = p.x - x, dz = p.z - z, distance = Math.hypot(dx, dz), speed = Math.hypot(speedX, speedZ);
+    if (distance < .48 && height < .25 && speed > .4 && this.kickPause === 0 && dx * speedX + dz * speedZ > 0) {
+      // Mostly where the visitor is heading, a little towards the side that was hit.
+      const nx = speedX / speed * .75 + dx / (distance || 1) * .25, nz = speedZ / speed * .75 + dz / (distance || 1) * .25;
+      const length = Math.hypot(nx, nz) || 1, power = speed * 1.7 + .5;
+      v.set(nx / length * power, speed > 3 ? 1.9 : .7, nz / length * power);
+      this.kickPause = .25; kicked = true;
+    }
+    if (v.lengthSq() < .0004) { v.set(0, 0, 0); return kicked; }
+    const oldX = p.x, oldZ = p.z;
+    if (collides(p.x + v.x * dt, p.z)) v.x *= -.6; else p.x += v.x * dt;
+    if (collides(p.x, p.z + v.z * dt)) v.z *= -.6; else p.z += v.z * dt;
+    const onRug = Math.abs(p.x + .35) < 1.72 && Math.abs(p.z - 2.5) < 1.45;
+    const floor = ballRadius + (onRug ? .02 : 0);
+    v.y -= 9.8 * dt; p.y += v.y * dt;
+    if (p.y <= floor) { p.y = floor; v.y = v.y < -.6 ? -v.y * .5 : 0; }
+    const drag = Math.exp(-(p.y > floor + .01 ? .2 : onRug ? 1.5 : .85) * dt); v.x *= drag; v.z *= drag;
+    if (p.y === floor && Math.hypot(v.x, v.z) < .06) { v.x = 0; v.z = 0; }
+    const rolled = Math.hypot(p.x - oldX, p.z - oldZ);
+    if (rolled > 1e-5) {
+      const axis = new THREE.Vector3(p.z - oldZ, 0, oldX - p.x).normalize();
+      this.ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, rolled / ballRadius));
+    }
+    return kicked;
+  }
+
+  private addClock() {
+    const clock = new THREE.Group(); clock.name = 'wall-clock';
+    clock.position.set(-6.08, 2.62, -3.05); clock.rotation.y = Math.PI / 2; this.scene.add(clock);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6e543c, roughness: .6 });
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.33, .028, 16, 64), wood); rim.position.z = .04; rim.castShadow = true; clock.add(rim);
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512;
+    const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#e9e4d3'; ctx.fillRect(0, 0, 512, 512); ctx.translate(256, 256);
+    ctx.fillStyle = '#24372a';
+    for (let i = 0; i < 60; i++) { ctx.save(); ctx.rotate(i * Math.PI / 30); if (i % 5) ctx.fillRect(-1.5, -232, 3, 12); else ctx.fillRect(-4, -232, 8, 34); ctx.restore(); }
+    ctx.font = '500 52px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const [text, x, y] of [['12', 0, -165], ['3', 170, 4], ['6', 0, 170], ['9', -170, 4]] as const) ctx.fillText(text, x, y);
+    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const face = new THREE.Mesh(new THREE.CircleGeometry(.33, 64), new THREE.MeshStandardMaterial({ map, roughness: .85 })); face.position.z = .03; clock.add(face);
+    const hand = (width: number, length: number, color: number, z: number) => {
+      const pivot = new THREE.Group(); pivot.position.z = z;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, length, .006), new THREE.MeshStandardMaterial({ color, roughness: .5 }));
+      mesh.position.y = length / 2 - .035; pivot.add(mesh); clock.add(pivot); return pivot;
+    };
+    const hands = { hour: hand(.02, .20, 0x1d2b22, .042), minute: hand(.014, .29, 0x1d2b22, .05), second: hand(.005, .30, 0xb0763c, .058) };
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .012, 20), wood); cap.rotation.x = Math.PI / 2; cap.position.z = .064; clock.add(cap);
+    return hands;
+  }
+
+  private addSteam(cup: THREE.Vector3) {
+    const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 128;
+    const ctx = canvas.getContext('2d')!; ctx.scale(1, 2);
+    const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, 'rgba(255,255,255,.8)'); gradient.addColorStop(.5, 'rgba(255,255,255,.28)'); gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gradient; ctx.fillRect(0, 0, 64, 64);
+    const map = new THREE.CanvasTexture(canvas);
+    for (let i = 0; i < 5; i++) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xe6eadf, transparent: true, opacity: 0, depthWrite: false }));
+      sprite.position.copy(cup); sprite.userData.origin = cup.clone(); this.scene.add(sprite); this.steam.push({ sprite, phase: i / 5 });
+    }
+  }
+
+  private addSky() {
+    const centerX = (windowOpening.left + windowOpening.right) / 2;
+    for (let i = 0; i < 4; i++) this.stars.push(new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, fog: false, toneMapped: false, depthWrite: false }));
+    const geometry = new THREE.CircleGeometry(.018, 10);
+    let seed = 4412; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 36; i++) {
+      const star = new THREE.Mesh(geometry, this.stars[i % 4]); star.rotation.y = Math.PI;
+      star.position.set(centerX + (random() - .5) * 9, 2.7 + random() * 3.6, 11.4); star.scale.setScalar(.6 + random() * .9); this.scene.add(star);
+    }
+    const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 8;
+    const ctx = canvas.getContext('2d')!, trail = ctx.createLinearGradient(0, 0, 256, 0);
+    trail.addColorStop(0, 'rgba(220,238,255,0)'); trail.addColorStop(1, 'rgba(255,255,255,1)'); ctx.fillStyle = trail; ctx.fillRect(0, 2, 256, 4);
+    const meteor = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .035), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, opacity: 0, fog: false, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }));
+    meteor.position.set(centerX, 4, 11.35); meteor.visible = false; this.scene.add(meteor); return meteor;
+  }
+
+  update(dt: number, time: number, animate: boolean) {
+    const now = new Date(), seconds = now.getSeconds() + (animate ? now.getMilliseconds() / 1000 : 0), minutes = now.getMinutes() + seconds / 60;
+    this.hands.second.rotation.z = -seconds * Math.PI / 30;
+    this.hands.minute.rotation.z = -minutes * Math.PI / 30;
+    this.hands.hour.rotation.z = -(now.getHours() % 12 + minutes / 60) * Math.PI / 6;
+    if (!animate) return;
+    for (const { sprite, phase } of this.steam) {
+      const life = (time * .16 + phase) % 1, origin = sprite.userData.origin as THREE.Vector3;
+      sprite.position.set(origin.x + Math.sin(life * 5 + phase * 9 + time * .3) * .022 * (.3 + life), origin.y + .03 + life * .3, origin.z);
+      sprite.scale.set(.07 + life * .09, .13 + life * .14, 1);
+      sprite.material.opacity = Math.sin(life * Math.PI) * .15;
+    }
+    this.stars.forEach((material, i) => { material.opacity = .45 + Math.sin(time * (1.1 + i * .37) + i * 1.9) * .4; });
+    this.nextMeteor -= dt;
+    if (this.nextMeteor <= 0) {
+      this.nextMeteor = 12 + Math.random() * 14; this.meteorTime = 0;
+      const direction = Math.random() < .5 ? -1 : 1;
+      this.meteor.userData.direction = direction;
+      this.meteor.userData.startX = (windowOpening.left + windowOpening.right) / 2 - direction * 1.6 + (Math.random() - .5);
+      this.meteor.userData.startY = 4.6 + Math.random() * .7;
+      this.meteor.rotation.z = direction > 0 ? -.32 : Math.PI + .32;
+    }
+    this.meteor.visible = this.meteorTime < 1;
+    if (this.meteor.visible) {
+      this.meteorTime += dt / .9;
+      const travelled = this.meteorTime * 3.4;
+      this.meteor.position.x = this.meteor.userData.startX + this.meteor.userData.direction * travelled * .95;
+      this.meteor.position.y = this.meteor.userData.startY - travelled * .315;
+      (this.meteor.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.sin(Math.min(1, this.meteorTime) * Math.PI)) * .9;
+    }
+  }
+}

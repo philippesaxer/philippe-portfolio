@@ -15,6 +15,7 @@ import { plantTime } from './furnishings';
 import { BeatStation, ProjectBoard } from './stations';
 import { createMusicStudio } from './music-studio';
 import { addBeatCorner, addCeiling, addFloorLamp, addWindow, InteractionMarkers } from './atmosphere';
+import { RoomLife } from './life';
 import type { StationId } from './data';
 import { createOfficeChair, createStool } from './seating';
 
@@ -33,6 +34,7 @@ export class Room {
   quality = 'high';
   focusMode = false;
   markers: InteractionMarkers;
+  life: RoomLife;
   laptop: THREE.Mesh;
   laptopPower = 0;
   constructor(canvas: HTMLCanvasElement) {
@@ -131,6 +133,9 @@ export class Room {
     this.beats = new BeatStation(new THREE.Scene(),document.querySelector('#beat-audio') as HTMLAudioElement,document.querySelector('#beat-upload') as HTMLInputElement);
     this.board = new ProjectBoard(this.scene,document.querySelector('#project-input') as HTMLInputElement);
     this.football = new FootballArea(this.scene, this.renderer);
+    // The coffee cup stands on the scaled desk; its steam lives in room units.
+    this.life = new RoomLife(this.scene, new THREE.Vector3(-1.488, 1.4, -4.343));
+    this.football.onBallModel = model => this.life.setBallModel(model);
     this.decorReady = addDecor(this.scene);
     const chair = createOfficeChair(); chair.scale.setScalar(1.3); chair.position.set(.95, 0, -2.75); chair.rotation.y = .42; this.scene.add(chair);
     const stool = createStool(); stool.scale.setScalar(1.15); stool.position.set(-4.55, 0, .6); this.scene.add(stool);
@@ -151,6 +156,7 @@ export class Room {
   }
   update(dt: number, time: number, nearest: StationId | null, showMarkers: boolean, animate: boolean) {
     this.markers.update(dt, time, nearest, showMarkers, animate);
+    this.life.update(dt, time, animate);
     if (animate) plantTime.value = time;
     // The beat laptop sleeps until someone comes close.
     const near = Math.hypot(this.camera.position.x + 5.22, this.camera.position.z) < 4;
