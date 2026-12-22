@@ -73,7 +73,7 @@ export class BeatStation {
     const {ctx,texture}=this.view;
     ctx.fillStyle='#10251b';ctx.fillRect(0,0,W,H);
     panel(ctx,70,60,W-140,H-120,'#1b3929',46);
-    label(ctx,'PHILIPPE SAXER / STUDIO',140,170,38,'#adccaa','700');
+    label(ctx,'Philippe Saxer',140,170,44,'#adccaa','500');
     label(ctx,'Beat Station',140,310,104,'#f0f4e9','700');
     const track=this.tracks[this.index];
     label(ctx,track?clipped(track.title,30):t('Noch keine Beats hinterlegt'),140,425,55,'#d2e3ce','600',false);
@@ -97,7 +97,7 @@ export class BeatStation {
   drawMobile(){
     const {ctx,texture}=this.view;
     ctx.fillStyle='#10251b';ctx.fillRect(0,0,W,H);panel(ctx,50,45,W-100,H-90,'#1b3929',42);
-    label(ctx,'PHILIPPE SAXER / STUDIO',120,145,58,'#adccaa','700');
+    label(ctx,'Philippe Saxer',120,145,62,'#adccaa','500');
     label(ctx,'Beat Station',120,300,145,'#f0f4e9','700');
     const track=this.tracks[this.index];
     label(ctx,track?clipped(track.title,22):t('Noch keine Beats'),120,435,84,'#d2e3ce','600',false);

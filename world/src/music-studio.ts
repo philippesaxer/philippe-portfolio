@@ -119,7 +119,7 @@ export function createMusicStudio(legHeight=.82) {
     const W=displayCanvas.width,H=displayCanvas.height;
     dc.fillStyle='#14281d';dc.fillRect(0,0,W,H);
     if(state.compact){
-      dc.fillStyle='#b5d0ad';dc.font='700 58px system-ui';dc.fillText('PHILIPPE SAXER  /  BEAT STUDIO',90,135);
+      dc.fillStyle='#b5d0ad';dc.font='500 62px system-ui';dc.fillText('Philippe Saxer',90,135);
       dc.fillStyle='#f1f5ec';dc.font='700 128px system-ui';fitCanvasText(dc,t('Meine Beats'),90,290,1870);
       dc.fillStyle='#a7c9a2';dc.font='700 55px system-ui';dc.fillText('BEAT '+String(state.index+1).padStart(2,'0')+' / 06',95,400);
       dc.fillStyle='#f1f5ec';dc.font='700 154px system-ui';dc.fillText(beats[state.index].title,90,580);
@@ -132,7 +132,7 @@ export function createMusicStudio(legHeight=.82) {
       }
       dc.textAlign='left';displayTexture.needsUpdate=true;return;
     }
-    dc.fillStyle='#afcfa9';dc.font='700 30px system-ui';dc.fillText('PHILIPPE SAXER  /  BEAT STUDIO',80,88);
+    dc.fillStyle='#afcfa9';dc.font='500 36px system-ui';dc.fillText('Philippe Saxer',80,88);
     dc.fillStyle='#f0f4e9';dc.font='700 84px system-ui';fitCanvasText(dc,t('Meine Beats'),80,195,1160);
     dc.fillStyle='#9dbda0';dc.font='500 30px system-ui';fitCanvasText(dc,t('Wähle einen Beat oder nutze die Steuerung.'),82,245,1160);
     for(let i=0;i<beats.length;i++){

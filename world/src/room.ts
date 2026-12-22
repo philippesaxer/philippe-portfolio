@@ -97,7 +97,7 @@ export class Room {
     box(desk, 2.8, 1.66, .15, dark, -.4, 1.48, -1.52, .07);
     const screenCanvas = document.createElement('canvas'); screenCanvas.width = 2048; screenCanvas.height = 1152;
     const c = screenCanvas.getContext('2d')!; c.scale(2,2);
-    c.fillStyle = '#192c20'; c.fillRect(0, 0, 1024, 576); c.fillStyle = '#c1d4b2'; c.font = 'bold 26px system-ui'; c.fillText('PHILIPPE SAXER  /  PORTFOLIO', 65, 75);
+    c.fillStyle = '#192c20'; c.fillRect(0, 0, 1024, 576); c.fillStyle = '#c1d4b2'; c.font = '500 30px system-ui'; c.fillText('Philippe Saxer', 65, 75);
     c.fillStyle = '#f1f0e7'; c.font = '80px Georgia'; fitCanvasText(c,t('Hallo, ich bin'),65,225,890); c.fillText('Philippe.', 65, 320);
     c.fillStyle = '#bcd1ae'; c.font = '31px system-ui'; fitCanvasText(c,t('Ideen, Projekte und ein bisschen Neugier.'),65,405,890); fitCanvasText(c,t('PORTFOLIO ÖFFNEN  ↗'),65,500,890);
     const screenTexture = new THREE.CanvasTexture(screenCanvas); screenTexture.colorSpace = THREE.SRGBColorSpace;
