@@ -3,6 +3,8 @@ import { windowOpening } from './atmosphere';
 
 type Collides = (x: number, z: number) => boolean;
 const ballRadius = .13;
+export const isOnRug = (x: number, z: number) => Math.abs(x + .35) < 1.72 && Math.abs(z - 2.5) < 1.45;
+const chairRest = .42;
 
 // Small things that keep the room alive: a ball to kick, a real clock, coffee steam and the night sky.
 export class RoomLife {
@@ -15,6 +17,7 @@ export class RoomLife {
   private meteor: THREE.Mesh;
   private nextMeteor = 5;
   private meteorTime = 1;
+  private chairSpin = 0;
 
   constructor(private scene: THREE.Scene, cup: THREE.Vector3) {
     this.ball.name = 'floor-ball'; this.ball.position.set(2.9, ballRadius, 1.9); scene.add(this.ball);
@@ -54,7 +57,7 @@ export class RoomLife {
     const oldX = p.x, oldZ = p.z;
     if (collides(p.x + v.x * dt, p.z)) v.x *= -.6; else p.x += v.x * dt;
     if (collides(p.x, p.z + v.z * dt)) v.z *= -.6; else p.z += v.z * dt;
-    const onRug = Math.abs(p.x + .35) < 1.72 && Math.abs(p.z - 2.5) < 1.45;
+    const onRug = isOnRug(p.x, p.z);
     const floor = ballRadius + (onRug ? .02 : 0);
     v.y -= 9.8 * dt; p.y += v.y * dt;
     if (p.y <= floor) { p.y = floor; v.y = v.y < -.6 ? -v.y * .5 : 0; }
@@ -120,21 +123,32 @@ export class RoomLife {
     meteor.position.set(centerX, 4, 11.35); meteor.visible = false; this.scene.add(meteor); return meteor;
   }
 
-  update(dt: number, time: number, animate: boolean) {
+  // Walking past close by gives the seat a gentle turn; it settles back on its own.
+  updateChair(dt: number, chair: THREE.Object3D, top: THREE.Object3D, x: number, z: number, speedX: number, speedZ: number) {
+    const rx = x - chair.position.x, rz = z - chair.position.z, distance = Math.hypot(rx, rz);
+    if (distance < 1.05) this.chairSpin += (rz * speedX - rx * speedZ) / Math.max(distance, .5) * 2.2 * dt;
+    this.chairSpin += (-top.rotation.y * 1.6 - this.chairSpin * 1.5) * dt;
+    // The backrest must not swing into the desk.
+    const angle = top.rotation.y + this.chairSpin * dt, limited = THREE.MathUtils.clamp(angle, -1 - chairRest, 1 - chairRest);
+    if (limited !== angle) this.chairSpin *= -.2;
+    top.rotation.y = limited;
+  }
+
+  update(dt: number, time: number, animate: boolean, night: number) {
     const now = new Date(), seconds = now.getSeconds() + (animate ? now.getMilliseconds() / 1000 : 0), minutes = now.getMinutes() + seconds / 60;
     this.hands.second.rotation.z = -seconds * Math.PI / 30;
     this.hands.minute.rotation.z = -minutes * Math.PI / 30;
     this.hands.hour.rotation.z = -(now.getHours() % 12 + minutes / 60) * Math.PI / 6;
-    if (!animate) return;
+    if (!animate) { for (const material of this.stars) { material.opacity = .7 * night; material.visible = night > .05; } return; }
     for (const { sprite, phase } of this.steam) {
       const life = (time * .16 + phase) % 1, origin = sprite.userData.origin as THREE.Vector3;
       sprite.position.set(origin.x + Math.sin(life * 5 + phase * 9 + time * .3) * .022 * (.3 + life), origin.y + .03 + life * .3, origin.z);
       sprite.scale.set(.07 + life * .09, .13 + life * .14, 1);
       sprite.material.opacity = Math.sin(life * Math.PI) * .15;
     }
-    this.stars.forEach((material, i) => { material.opacity = .45 + Math.sin(time * (1.1 + i * .37) + i * 1.9) * .4; });
+    this.stars.forEach((material, i) => { material.opacity = (.45 + Math.sin(time * (1.1 + i * .37) + i * 1.9) * .4) * night; material.visible = night > .05; });
     this.nextMeteor -= dt;
-    if (this.nextMeteor <= 0) {
+    if (this.nextMeteor <= 0 && night > .6) {
       this.nextMeteor = 12 + Math.random() * 14; this.meteorTime = 0;
       const direction = Math.random() < .5 ? -1 : 1;
       this.meteor.userData.direction = direction;

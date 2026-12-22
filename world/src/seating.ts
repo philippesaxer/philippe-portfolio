@@ -21,19 +21,21 @@ export function createOfficeChair() {
   const hub = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, .07, 16), trim)); hub.position.y = .1; chair.add(hub);
   const lift = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .34, 12), chrome)); lift.position.y = .3; chair.add(lift);
   const sleeve = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, .14, 14), trim)); sleeve.position.y = .2; chair.add(sleeve);
-  const mechanism = shadowed(new THREE.Mesh(new THREE.BoxGeometry(.24, .05, .22), trim)); mechanism.position.y = .48; chair.add(mechanism);
+  // Everything above the gas lift turns.
+  const top = new THREE.Group(); top.name = 'chair-top'; chair.add(top);
+  const mechanism = shadowed(new THREE.Mesh(new THREE.BoxGeometry(.24, .05, .22), trim)); mechanism.position.y = .48; top.add(mechanism);
 
   // Seat, backrest and armrests.
-  const seat = shadowed(new THREE.Mesh(new RoundedBoxGeometry(.5, .085, .48, 4, .04), fabric)); seat.position.y = .545; chair.add(seat);
+  const seat = shadowed(new THREE.Mesh(new RoundedBoxGeometry(.5, .085, .48, 4, .04), fabric)); seat.position.y = .545; top.add(seat);
   const spine = shadowed(new THREE.Mesh(new RoundedBoxGeometry(.06, .34, .03, 2, .012), trim));
-  spine.position.set(0, .68, .245); spine.rotation.x = -.12; chair.add(spine);
+  spine.position.set(0, .68, .245); spine.rotation.x = -.12; top.add(spine);
   const back = shadowed(new THREE.Mesh(new RoundedBoxGeometry(.46, .5, .07, 4, .035), fabric));
-  back.position.set(0, .98, .29); back.rotation.x = -.14; chair.add(back);
+  back.position.set(0, .98, .29); back.rotation.x = -.14; top.add(back);
   const lumbar = shadowed(new THREE.Mesh(new RoundedBoxGeometry(.4, .08, .02, 2, .01), trim));
-  lumbar.position.set(0, .83, .25); lumbar.rotation.x = -.14; chair.add(lumbar);
+  lumbar.position.set(0, .83, .25); lumbar.rotation.x = -.14; top.add(lumbar);
   for (const side of [-1, 1]) {
-    const post = shadowed(new THREE.Mesh(new RoundedBoxGeometry(.03, .16, .05, 2, .01), trim)); post.position.set(side * .26, .61, .04); chair.add(post);
-    const rest = shadowed(new THREE.Mesh(new RoundedBoxGeometry(.06, .03, .26, 2, .012), trim)); rest.position.set(side * .26, .7, .02); chair.add(rest);
+    const post = shadowed(new THREE.Mesh(new RoundedBoxGeometry(.03, .16, .05, 2, .01), trim)); post.position.set(side * .26, .61, .04); top.add(post);
+    const rest = shadowed(new THREE.Mesh(new RoundedBoxGeometry(.06, .03, .26, 2, .012), trim)); rest.position.set(side * .26, .7, .02); top.add(rest);
   }
   return chair;
 }

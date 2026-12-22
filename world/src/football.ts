@@ -7,8 +7,21 @@ import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 import { t } from '../../i18n.js';
 
 // The open locker sits against the right wall, beside the FC Brugg photographs.
+const openAngle = .58, ajarAngle = 2.45;
 export class FootballArea {
   onBallModel?: (model: THREE.Object3D) => void;
+  private doors: THREE.Group[] = [];
+  private doorOpen = 0;
+  private doorTarget = 0;
+
+  // The doors stand ajar and swing open for whoever comes close.
+  updateDoors(dt: number, x: number, z: number, animate: boolean) {
+    const distance = Math.hypot(x - 5.2, z);
+    if (distance < 3.4) this.doorTarget = 1; else if (distance > 4.2) this.doorTarget = 0;
+    this.doorOpen = animate ? THREE.MathUtils.damp(this.doorOpen, this.doorTarget, 3.6, dt) : 1;
+    const angle = THREE.MathUtils.lerp(ajarAngle, openAngle, this.doorOpen);
+    this.doors[0].rotation.y = angle; this.doors[1].rotation.y = -angle;
+  }
   constructor(scene: THREE.Object3D, renderer: THREE.WebGLRenderer) {
     const locker = new THREE.Group();
     locker.position.set(5.99, 0, 0);
@@ -19,7 +32,7 @@ export class FootballArea {
     // The two doors cover the cabinet width with a small seam when closed.
     const cabinetWidth = 1.64, doorSeam = .004;
     const hingeOffset = cabinetWidth / 2, doorWidth = (cabinetWidth - doorSeam) / 2;
-    const doorAngle = .58, doorHeight = 2.42;
+    const doorAngle = openAngle, doorHeight = 2.42;
 
     const box = (parent: THREE.Object3D, w: number, h: number, d: number, material: THREE.Material,
       x: number, y: number, z: number, radius = 0) => {
@@ -180,6 +193,13 @@ export class FootballArea {
     paper.material.map = gamePosterTexture; paper.material.needsUpdate = true; paper.name = 'football-game-poster';
     gamePaper.material.map = posterTexture; gamePaper.material.needsUpdate = true;
     for (const x of [.18, .63]) { const strip = box(gameDoor, .15, .05, .004, tape, x, 1.96, .032); strip.rotation.z = x < .4 ? -.12 : .13; }
+
+    // The outside is visible while the doors stand ajar: vents and a handle on each.
+    for (const [panel, side] of [[door, -1], [gameDoor, 1]] as const) {
+      for (let i = 0; i < 5; i++) box(panel, .32, .012, .007, edge, side * .40, 2.25 - i * .043, -.027, .003);
+      box(panel, .045, .22, .04, steel, side * .69, 1.28, -.045, .012);
+    }
+    this.doors = [door, gameDoor]; this.updateDoors(0, 0, 0, true);
 
     // Keep built-in shapes available if a model cannot be loaded.
     const jerseyFallback = new THREE.Group(), bootsFallback = new THREE.Group(), ballFallback = new THREE.Group();

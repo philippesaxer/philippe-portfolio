@@ -6,6 +6,7 @@ import { Room } from './room';
 import { FallScene } from './fall';
 import { loadWorldModels } from './assets';
 import { roomObjects, type StationId } from './data';
+import { isOnRug } from './life';
 
 const $ = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const canvas=$<HTMLCanvasElement>('world');
@@ -38,7 +39,7 @@ const fall=useIntro?new FallScene():null;
 let fallReleased=false;
 function releaseIntro(){if(fall&&!fallReleased){fall.dispose();fallReleased=true;}}
 let introTime=0,introProgress=0,firstEntry=true;
-let yaw=0,pitch=0,nearest:StationId|null=null,muted=false;
+let yaw=0,pitch=0,nearest:StationId|null=null,muted=false,aimedLamp=-1;
 let activeStation:'beats'|'board'|null=null;
 const stationReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
 const sofaReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
@@ -77,6 +78,25 @@ function tone(frequency=260,duration=.09) {
     gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
     oscillator.connect(gain);gain.connect(audioContext.destination);
     oscillator.start();oscillator.stop(audioContext.currentTime+duration);
+  } catch { /* Audio is optional. */ }
+}
+// A soft thud on the rug, a brighter knock on the wooden floor.
+let stepNoise:AudioBuffer|null=null;
+function footstep(onRug:boolean){
+  if(muted)return;
+  try {
+    audioContext||=new AudioContext();
+    if(audioContext.state==='suspended')void audioContext.resume();
+    if(!stepNoise){
+      stepNoise=audioContext.createBuffer(1,Math.ceil(audioContext.sampleRate*.16),audioContext.sampleRate);
+      const data=stepNoise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+    }
+    const now=audioContext.currentTime,length=onRug?.14:.07;
+    const source=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();
+    source.buffer=stepNoise;source.playbackRate.value=.9+Math.random()*.2;
+    filter.type='lowpass';filter.frequency.value=onRug?240:950;
+    gain.gain.setValueAtTime(onRug?.05:.045,now);gain.gain.exponentialRampToValueAtTime(.001,now+length);
+    source.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);source.start(now);source.stop(now+length);
   } catch { /* Audio is optional. */ }
 }
 function showWelcome() {
@@ -231,7 +251,7 @@ window.addEventListener('keydown',event=>{
     if(document.pointerLockElement!==canvas&&(event.target as HTMLElement)?.closest('button'))return;
     event.preventDefault();if(!event.repeat)jump();return;
   }
-  if(event.code==='KeyE'){event.preventDefault();interact();}
+  if(event.code==='KeyE'){event.preventDefault();if(!event.repeat)interact();}
   if(event.code==='Escape'){event.preventDefault();openPanel();return;}
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(event.code))event.preventDefault();
   keys.add(event.code);
@@ -240,7 +260,9 @@ window.addEventListener('keyup',event=>keys.delete(event.code));
 window.addEventListener('blur',()=>{keys.clear();touchKeys.clear();});
 interaction.addEventListener('click',interact);
 function interact(){
-  if(state!=='playing'||!nearest)return;
+  if(state!=='playing')return;
+  if(aimedLamp>=0){room.lamps.toggle(aimedLamp);tone(room.lamps.isOn(aimedLamp)?300:220,.05);return;}
+  if(!nearest)return;
   tone(420);
   if(nearest==='desk'){
     state='transition';document.exitPointerLock?.();hud.hidden=true;
@@ -307,6 +329,7 @@ function move(dt: number, time: number) {
   if (!collides(p.x + dx, p.z)) p.x += dx; else velocity.x = 0;
   if (!collides(p.x, p.z + dz)) p.z += dz; else velocity.y = 0;
   if(room.life.updateBall(dt,p.x,p.z,velocity.x,velocity.y,jumpHeight,collides))tone(110,.06);
+  if(!reduced)room.life.updateChair(dt,room.chair,room.chairTop,p.x,p.z,velocity.x,velocity.y);
   const stepDistance=Math.hypot(p.x-oldX,p.z-oldZ);
   const moving=stepDistance>dt*.6;
   if(jumpVelocity!==0||jumpHeight>0){
@@ -320,7 +343,7 @@ function move(dt: number, time: number) {
   if(walking)walkPhase+=stepDistance/walkSpeed*10;
   p.y=eyeHeight+jumpHeight-landingDip+Math.sin(walkPhase)*.025*walkAmount;
   const stepInterval=.48*walkSpeed/Math.max(stepDistance/dt,walkSpeed*.5);
-  if(moving&&jumpHeight===0&&jumpVelocity===0&&time-lastStep>stepInterval){tone(65,.035);lastStep=time;}
+  if(moving&&jumpHeight===0&&jumpVelocity===0&&time-lastStep>stepInterval){footstep(isOnRug(p.x,p.z));lastStep=time;}
 }
 function animate(){
   requestAnimationFrame(animate);
@@ -346,8 +369,12 @@ function animate(){
       return {...object,distance};
     })
       .filter(object=>object.distance<object.radius).sort((a,b)=>a.distance-b.distance)[0];
-    nearest=candidate?.id||null;interaction.hidden=!candidate;
-    if(candidate)interaction.textContent=(touch?'':'[ E ]  ')+t(candidate.label);
+    // Looking straight at a lamp takes priority over the station nearby.
+    aimedLamp=room.lamps.aimedAt(room.camera);
+    nearest=aimedLamp>=0?null:candidate?.id||null;
+    const label=aimedLamp>=0?(room.lamps.isOn(aimedLamp)?'Licht ausschalten':'Licht einschalten'):candidate?.label;
+    interaction.hidden=!label;
+    if(label)interaction.textContent=(touch?'':'[ E ]  ')+t(label);
   }
   room.update(dt,time,state==='playing'?nearest:null,state!=='station'&&!room.focusMode,!reduced);
   room.camera.rotation.set(pitch,yaw,0);

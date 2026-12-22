@@ -43,7 +43,8 @@ export function addWorkspaceAssets(room) {
   cylinder(shade,.135,.135,.035,steel,0,.155,0);
   cylinder(shade,.335,.335,.012,cream,0,-.145,0);
   ring(shade,.34,.012,graphite,0,-.15,0);
-  cylinder(shade,.18,.18,.015,material(0xffe3ae,{emissive:0xffc77c,emissiveIntensity:1.5,roughness:.35}),0,-.157,0);
+  const lampGlow=material(0xffe3ae,{emissive:0xffc77c,emissiveIntensity:1.5,roughness:.35});
+  cylinder(shade,.18,.18,.015,lampGlow,0,-.157,0);
   const spot=new THREE.SpotLight(0xffce91,15,4,Math.PI/4.5,.85,1.5);spot.position.set(-2.27,1.94,-1.5);spot.target.position.set(-1.8,.2,-.8);room.add(spot,spot.target);
   tube(lamp,[[-2.78,.32,-1.56],[-2.93,.25,-1.72],[-3.08,.23,-2.04],[-2.9,.23,-2.12]],.012,rubber);
 
@@ -134,5 +135,5 @@ export function addWorkspaceAssets(room) {
     tube(leafGroup,[[0,0,.003],[0,length*.5,.038],[0,length,.003]],.0025,leaves[0]);
   }
 
-  return {lamp,headphones,pencil};
+  return {lamp,headphones,pencil,lampLight:{light:spot,glow:lampGlow}};
 }

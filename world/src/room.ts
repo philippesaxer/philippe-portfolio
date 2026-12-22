@@ -1,5 +1,3 @@
-import { fitCanvasText } from '../../canvas-text.js';
-import { t } from '../../i18n.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -16,6 +14,9 @@ import { BeatStation, ProjectBoard } from './stations';
 import { createMusicStudio } from './music-studio';
 import { addBeatCorner, addCeiling, addFloorLamp, addWindow, InteractionMarkers } from './atmosphere';
 import { RoomLife } from './life';
+import { RoomLamps } from './lamps';
+import { DeskScreen } from './desk-screen';
+import type { WindowView } from './daylight';
 import type { StationId } from './data';
 import { createOfficeChair, createStool } from './seating';
 
@@ -37,6 +38,15 @@ export class Room {
   life: RoomLife;
   laptop: THREE.Mesh;
   laptopPower = 0;
+  lamps = new RoomLamps();
+  deskScreen: DeskScreen;
+  window: WindowView;
+  chair: THREE.Group;
+  chairTop: THREE.Object3D;
+  private neon: THREE.MeshBasicMaterial;
+  private neonTime = 0;
+  private beatsAwake = false;
+  private fill: { hemisphere: THREE.Light; key: THREE.Light; desk: THREE.Light; beats: THREE.Light };
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -51,7 +61,7 @@ export class Room {
     this.scene.environment = pmrem.fromScene(environment, .04).texture;
     this.scene.environmentIntensity = .22;
     environment.dispose(); pmrem.dispose();
-    this.scene.add(new THREE.HemisphereLight(0xd2ebc8, 0x19180f, 1.1));
+    const hemisphere = new THREE.HemisphereLight(0xd2ebc8, 0x19180f, 1.1); this.scene.add(hemisphere);
     const light = new THREE.DirectionalLight(0xffd2a1, 2.25);
     light.position.set(-5, 8, 5); light.castShadow = true;
     light.shadow.mapSize.set(1024, 1024);
@@ -59,6 +69,7 @@ export class Room {
     light.shadow.normalBias = .025; light.shadow.radius = 3; this.scene.add(light);
     const glow = new THREE.PointLight(0xb8efb6, 10, 6, 2); glow.position.set(0, 2.3, -4.5); this.scene.add(glow);
     const warm = new THREE.PointLight(0xffc58e, 18, 9, 2); warm.position.set(-4.2, 3, 0); this.scene.add(warm);
+    this.fill = { hemisphere, key: light, desk: glow, beats: warm };
     const mat = (color: number, options: any = {}) => new THREE.MeshStandardMaterial({ color, roughness: .8, ...options });
     const dark = mat(0x17261d), wall = mat(0x213a29), wood = mat(0x886a4e), ivory = mat(0xe3ddcb), metal = mat(0x60736a, { metalness: .6, roughness: .35 });
     const box = (parent: THREE.Object3D, w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number, r = 0) => {
@@ -68,11 +79,11 @@ export class Room {
     this.roomShell = new THREE.Group(); this.scene.add(this.roomShell);
     box(this.roomShell, 12.4, .2, 13, floorMaterial(), 0, -.1, 0);
     box(this.roomShell, 12.4, 5, .2, wall, 0, 2.5, -6.4);
-    addWindow(this.roomShell, wall);
+    this.window = addWindow(this.roomShell, wall);
     box(this.roomShell, .2, 5, 13, wall, -6.2, 2.5, 0);
     box(this.roomShell, .2, 5, 13, wall, 6.2, 2.5, 0);
     box(this.roomShell, 12.4, .2, 13, mat(0x24372a), 0, 5.1, 0);
-    addCeiling(this.roomShell);
+    this.lamps.add(addCeiling(this.roomShell), new THREE.Vector3(0, 3.5, -4.2), 5.5);
     // Skirting, wall panels and ceiling lights anchor the room visually.
     for (const z of [-6.28,6.28]) {
       box(this.roomShell,12.2,.16,.06,wood,0,.10,z);
@@ -100,13 +111,7 @@ export class Room {
     box(desk, 1.15, .1125, .98, dark, -.4, .23375, -1.305, .04);
     box(desk, .13, .72, .14, metal, -.4, .6, -1.65, .03);
     box(desk, 2.8, 1.66, .15, dark, -.4, 1.48, -1.52, .07);
-    const screenCanvas = document.createElement('canvas'); screenCanvas.width = 2048; screenCanvas.height = 1152;
-    const c = screenCanvas.getContext('2d')!; c.scale(2,2);
-    c.fillStyle = '#192c20'; c.fillRect(0, 0, 1024, 576); c.fillStyle = '#c1d4b2'; c.font = '500 30px system-ui'; c.fillText('Philippe Saxer', 65, 75);
-    c.fillStyle = '#f1f0e7'; c.font = '80px Georgia'; fitCanvasText(c,t('Hallo, ich bin'),65,225,890); c.fillText('Philippe.', 65, 320);
-    c.fillStyle = '#bcd1ae'; c.font = '31px system-ui'; fitCanvasText(c,t('Ideen, Projekte und ein bisschen Neugier.'),65,405,890); fitCanvasText(c,t('PORTFOLIO ÖFFNEN  ↗'),65,500,890);
-    const screenTexture = new THREE.CanvasTexture(screenCanvas); screenTexture.colorSpace = THREE.SRGBColorSpace;
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.63, 1.48), new THREE.MeshBasicMaterial({ map: screenTexture }));
+    this.deskScreen = new DeskScreen(); const screen = this.deskScreen.mesh;
     screen.position.set(-.4, 1.49, -1.435); desk.add(screen);
     box(desk, 2.45, .14, .91, dark, -.47, .29, .48, .07);
     for (let row = 0; row < 2; row++) for (let col = 0; col < 8; col++) box(desk, .245, .095, .34, ivory, -1.415 + col * .27, .4, .265 + row * .41, .025);
@@ -119,6 +124,7 @@ export class Room {
     const beforeAssets = desk.children.length;
     const accessories = addWorkspaceAssets(desk);
     accessories.lamp.position.y = -.045;
+    this.lamps.add(accessories.lampLight, new THREE.Vector3(-1.44, 2.3, -5.18), 4.2);
     accessories.headphones.position.y = .14;
     accessories.pencil.position.y = .35;
     for (const object of desk.children.slice(beforeAssets)) {
@@ -138,9 +144,10 @@ export class Room {
     this.football.onBallModel = model => this.life.setBallModel(model);
     this.decorReady = addDecor(this.scene);
     const chair = createOfficeChair(); chair.scale.setScalar(1.3); chair.position.set(.95, 0, -2.75); chair.rotation.y = .42; this.scene.add(chair);
+    this.chair = chair; this.chairTop = chair.getObjectByName('chair-top')!;
     const stool = createStool(); stool.scale.setScalar(1.15); stool.position.set(-4.55, 0, .6); this.scene.add(stool);
-    addBeatCorner(this.scene);
-    addFloorLamp(this.scene);
+    this.neon = addBeatCorner(this.scene);
+    this.lamps.add(addFloorLamp(this.scene), new THREE.Vector3(5.6, 1.76, 5.85), 4.2);
     this.markers = new InteractionMarkers(this.scene);
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -156,12 +163,27 @@ export class Room {
   }
   update(dt: number, time: number, nearest: StationId | null, showMarkers: boolean, animate: boolean) {
     this.markers.update(dt, time, nearest, showMarkers, animate);
-    this.life.update(dt, time, animate);
+    this.window.update(dt);
+    this.life.update(dt, time, animate, this.window.phase.night);
+    this.deskScreen.update(dt, animate);
+    this.football.updateDoors(dt, this.camera.position.x, this.camera.position.z, animate);
     if (animate) plantTime.value = time;
     // The beat laptop sleeps until someone comes close.
-    const near = Math.hypot(this.camera.position.x + 5.22, this.camera.position.z) < 4;
-    this.laptopPower = animate ? THREE.MathUtils.damp(this.laptopPower, near ? 1 : 0, 3.5, dt) : 1;
+    const distance = Math.hypot(this.camera.position.x + 5.22, this.camera.position.z);
+    if (!this.beatsAwake && distance < 4) { this.beatsAwake = true; this.neonTime = 0; } else if (distance > 4.6) this.beatsAwake = false;
+    this.laptopPower = animate ? THREE.MathUtils.damp(this.laptopPower, this.beatsAwake ? 1 : 0, 3.5, dt) : 1;
     (this.laptop.material as THREE.MeshBasicMaterial).color.setScalar(.05 + this.laptopPower * .95);
+    // The neon sign stutters twice before it stays on, well below a harmful flash rate.
+    this.neonTime += dt;
+    const start = this.neonTime, stutter = start < .12 ? .7 : start < .45 ? .2 : start < .6 ? .85 : start < .95 ? .35 : 1;
+    const neon = !animate ? 1 : this.beatsAwake ? stutter : THREE.MathUtils.damp(this.neon.color.r, .16, 4, dt);
+    this.neon.color.setScalar(neon);
+    // Without lamps the room falls back to window light and screens.
+    const lit = this.lamps.update(dt, animate), day = this.window.phase.day;
+    this.fill.hemisphere.intensity = 1.1 * (.45 + .55 * lit) + day * .45;
+    this.fill.key.intensity = 2.25 * (.25 + .75 * lit);
+    this.fill.desk.intensity = 10 * (.3 + .7 * lit);
+    this.fill.beats.intensity = 18 * (.55 + .45 * lit) * (.7 + .3 * neon);
   }
   resize() {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
