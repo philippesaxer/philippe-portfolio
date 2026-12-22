@@ -607,3 +607,25 @@ body:not(.immersive) .skills-detail-page .skill-card + .skill-card {
 /* Long translated words should remain within the available reading column. */
 body:not(.immersive) .primary-nav a,body:not(.immersive) .world-menu summary{white-space:normal;overflow-wrap:anywhere}
 body:not(.immersive) .access-copy,body:not(.immersive) .legal-page,body:not(.immersive) .skills-detail-page{overflow-wrap:anywhere}
+
+/* Menus, contact card and footer in the reading view. */
+body:not(.immersive) .world-menu-list { min-width: 0; width: max-content; max-width: calc(100vw - 2rem); }
+body:not(.immersive) .primary-nav .world-menu-list a { display: flex; }
+body:not(.immersive) .primary-nav .world-menu-list a { white-space: nowrap; overflow-wrap: normal; }
+body:not(.immersive) .contact-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+body:not(.immersive) .contact-more { display: flex; flex-direction: column; align-items: flex-start; gap: .85rem; padding: clamp(1.5rem, 4vw, 3rem); border-left: 1px solid rgba(231, 230, 215, .14); }
+body:not(.immersive) .contact-more h3 { margin: 0 0 .4rem; font-size: 1.3rem; font-weight: 500; }
+body:not(.immersive) .contact-more .contact-social { margin: 0; text-decoration: none; }
+body:not(.immersive) .contact-more .contact-social:hover { text-decoration: underline; }
+body:not(.immersive) .contact-place { margin: auto 0 0; padding-top: 1rem; color: #9fb19f; font-size: .875rem; }
+body:not(.immersive) .footer-grid > div:last-child a { display: block; width: fit-content; }
+@media (max-width: 800px) {
+  body:not(.immersive) .contact-grid { grid-template-columns: 1fr; gap: 0; }
+  body:not(.immersive) .contact-more { border-left: 0; border-top: 1px solid rgba(231, 230, 215, .14); }
+}
+@media (max-width: 600px) {
+  /* GitHub stays reachable in the contact card and footer, so the top bar fits on one line. */
+  body:not(.immersive) .primary-nav > a[href^="https://github.com"] { display: none; }
+  body:not(.immersive) .hero-portrait { margin-inline: auto; }
+  body:not(.immersive) .world-menu-list { left: auto; right: 0; }
+}
