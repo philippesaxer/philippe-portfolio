@@ -629,3 +629,59 @@ body:not(.immersive) .footer-grid > div:last-child a { display: block; width: fi
   body:not(.immersive) .hero-portrait { margin-inline: auto; }
   body:not(.immersive) .world-menu-list { left: auto; right: 0; }
 }
+
+/* The reading view stays one click away at every station of the 3D view. */
+.scene-access #scene-read:not(:focus-visible),
+.scene-access #scene-read:focus-visible {
+  position: fixed; z-index: 30; top: 1rem; left: 1rem; right: auto; width: auto; height: auto; min-height: 44px;
+  padding: .5rem 1rem; overflow: visible; clip-path: none; border: 1px solid rgba(231, 230, 215, .35); border-radius: 999px;
+  background: rgba(20, 37, 27, .86); color: #f1f0e7; font-size: .875rem; font-weight: 600; transition: background .2s ease, border-color .2s ease;
+}
+.scene-access #scene-read:hover { background: #31543a; border-color: #d4bd9b; }
+
+/* Navigation: a brass line follows the section being read. */
+body:not(.immersive) .primary-nav > a { position: relative; }
+body:not(.immersive) .primary-nav > a::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -.4rem; height: 2px; border-radius: 2px;
+  background: #c6a578; transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
+}
+body:not(.immersive) .primary-nav > a:hover::after,
+body:not(.immersive) .primary-nav > a[aria-current]::after { transform: scaleX(1); }
+body:not(.immersive) .primary-nav > a[aria-current] { color: #fff; }
+
+/* Cards answer to the pointer. */
+body:not(.immersive) .skills-overview .skill-card { transition: transform .25s ease, border-color .25s ease, background .25s ease; }
+body:not(.immersive) .button, body:not(.immersive) .copy-email { transition: background .2s ease, border-color .2s ease, transform .2s ease; }
+@media (hover: hover) {
+  body:not(.immersive) .skills-overview .skill-card:hover { transform: translateY(-4px); border-color: #c6a578; background: #2a4534; }
+  body:not(.immersive) .button:hover { transform: translateY(-2px); }
+}
+
+/* Project disclosure: a plus sign like the drawers on the skills page. */
+body:not(.immersive) .case-study > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; list-style: none; cursor: pointer; }
+body:not(.immersive) .case-study > summary::-webkit-details-marker { display: none; }
+body:not(.immersive) .case-study > summary::after {
+  content: '+'; flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid #b8aa8c; border-radius: 50%;
+  color: #e3dccb; font-size: 1.15rem; font-weight: 400; line-height: 1;
+}
+body:not(.immersive) .case-study[open] > summary::after { content: '−'; }
+body:not(.immersive) .case-study > summary:hover::after { background: #e3dccb; color: #203329; }
+
+/* Neighbouring projects fade out at the edges. */
+@media (min-width: 701px) {
+  body:not(.immersive) .project-grid.carousel-enabled {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  }
+}
+/* On phones the image uses the height that shorter project texts leave free. */
+@media (max-width: 700px) {
+  body:not(.immersive) .carousel-enabled .project-media { flex: 1 0 auto; display: flex; flex-direction: column; }
+  body:not(.immersive) .carousel-enabled .project-media .project-image { flex: 1 0 auto; max-height: 22rem; }
+  body:not(.immersive) .carousel-enabled .project-image--code img { object-position: left top; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not(.immersive) :is(.skill-card, .button, .copy-email) { transition: none; }
+  body:not(.immersive) .primary-nav > a::after { transition: none; }
+  body:not(.immersive) :is(.skill-card, .button):hover { transform: none; }
+}

@@ -295,6 +295,27 @@ if (location.hash.startsWith('#projekt-')) {
 }
 if (!location.hash) showScene({automatic: true});
 
+// Mark the section being read in the main navigation.
+const sectionLinks = [...document.querySelectorAll('.primary-nav > a[href^="#"]')];
+const readSections = sectionLinks.map(link => document.querySelector(link.hash));
+let markQueued = false;
+function markCurrentSection() {
+  markQueued = false;
+  if (document.body.classList.contains('immersive')) return;
+  const line = window.innerHeight * .4;
+  let current = -1;
+  readSections.forEach((section, index) => { if (section.getBoundingClientRect().top <= line) current = index; });
+  if (window.scrollY > 0 && window.scrollY >= sceneScrollRange() - 2) current = readSections.length - 1;
+  sectionLinks.forEach((link, index) => {
+    if (index === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+function queueMark() { if (!markQueued) { markQueued = true; requestAnimationFrame(markCurrentSection); } }
+window.addEventListener('scroll', queueMark, {passive: true});
+window.addEventListener('resize', queueMark);
+queueMark();
+
 // The return link is only present when arriving from the 3D world.
 if (new URLSearchParams(location.search).get('mode') === 'game') {
   const worldReturn = document.createElement('a');
