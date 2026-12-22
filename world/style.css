@@ -124,3 +124,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
   .welcome-panel{padding:clamp(22px,4vh,40px) clamp(26px,5vw,48px)}
 }
 .panel h1:first-child,.panel h2:first-child{margin-top:0;text-wrap:balance}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes panel-in{from{opacity:0;scale:.95;translate:0 18px}}
+  @keyframes veil-in{from{opacity:0}}
+  .overlay:not([hidden]){animation:veil-in .35s ease}
+  .overlay:not([hidden]) .panel{animation:panel-in .6s cubic-bezier(.22,1,.36,1)}
+}

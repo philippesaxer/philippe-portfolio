@@ -316,6 +316,38 @@ window.addEventListener('scroll', queueMark, {passive: true});
 window.addEventListener('resize', queueMark);
 queueMark();
 
+// Reading view: content rises softly into place the first time it is reached.
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const groups = ['.section-heading', '.about-block > :first-child', '.about-copy > *', '.skills-overview > *', '.project-grid', '.contact-info', '.contact-more'];
+  const items = groups.flatMap(selector => [...document.querySelectorAll(selector)]);
+  const show = (item, delay = 0) => {
+    observer.unobserve(item);
+    item.style.setProperty('--reveal-delay', delay + 'ms');
+    item.classList.add('is-in');
+    // Hand the element back to its normal styles once it has arrived.
+    setTimeout(() => { item.classList.remove('reveal', 'is-in'); item.style.removeProperty('--reveal-delay'); }, 1100 + delay);
+  };
+  const observer = new IntersectionObserver(entries => {
+    if (document.body.classList.contains('immersive')) return;
+    let order = 0;
+    entries.forEach(entry => {
+      if (entry.isIntersecting) show(entry.target, order++ * 90);
+      else if (entry.boundingClientRect.bottom < 0) show(entry.target);
+    });
+  }, {rootMargin: '0px 0px -8% 0px'});
+  items.forEach(item => { item.classList.add('reveal'); observer.observe(item); });
+  // Leaving the 3D view starts the observation again; focus and deep links never wait for it.
+  window.addEventListener('scenevisibilitychange', () => {
+    items.filter(item => item.classList.contains('reveal')).forEach(item => { observer.unobserve(item); observer.observe(item); });
+  });
+  document.addEventListener('focusin', event => {
+    const item = event.target.closest?.('.reveal');
+    if (item) show(item);
+  });
+  const linked = location.hash.startsWith('#projekt-') && document.getElementById(location.hash.slice(1))?.closest('.reveal');
+  if (linked) linked.classList.remove('reveal');
+}
+
 // The return link is only present when arriving from the 3D world.
 if (new URLSearchParams(location.search).get('mode') === 'game') {
   const worldReturn = document.createElement('a');
