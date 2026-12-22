@@ -295,6 +295,17 @@ if (location.hash.startsWith('#projekt-')) {
 }
 if (!location.hash) showScene({automatic: true});
 
+// The 3D world menu closes with Escape or a click anywhere else.
+const worldMenu = document.querySelector('.world-menu');
+document.addEventListener('pointerdown', event => { if (!worldMenu.contains(event.target)) worldMenu.open = false; });
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !worldMenu.open) return;
+  const inside = worldMenu.contains(document.activeElement);
+  worldMenu.open = false;
+  if (inside) worldMenu.querySelector('summary').focus();
+});
+worldMenu.addEventListener('focusout', event => { if (event.relatedTarget && !worldMenu.contains(event.relatedTarget)) worldMenu.open = false; });
+
 // Mark the section being read in the main navigation.
 const sectionLinks = [...document.querySelectorAll('.primary-nav > a[href^="#"]')];
 const readSections = sectionLinks.map(link => document.querySelector(link.hash));

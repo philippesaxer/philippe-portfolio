@@ -8,3 +8,5 @@ All models are CC0 1.0.
 - Locker metal texture: https://polyhaven.com/a/green_metal_rust
 
 - FC Brugg crest: https://fcbrugg.ch/ (club logo used on the jersey)
+
+Compressed for the web: textures 1024 px WebP, geometry with meshopt.

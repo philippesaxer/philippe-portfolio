@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -27,7 +28,19 @@ export function addWovenRug(scene:THREE.Scene) {
   return rug;
 }
 
-const loader=new GLTFLoader();
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// The leaves move a little, as if the window were open; the pot stays still.
+export const plantTime={value:0};
+function addSway(material:THREE.Material) {
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.plantTime=plantTime;
+    shader.vertexShader='uniform float plantTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      float swayHeight=smoothstep(-.35,1.,position.y);
+      float swayPhase=plantTime*.9+modelMatrix[3].x;
+      transformed.x+=swayHeight*(sin(swayPhase)*.018+sin(swayPhase*2.7+position.z*5.)*.005);
+      transformed.z+=swayHeight*cos(swayPhase*.8+position.x*3.)*.012;`);
+  };
+}
 type Models={shelf:THREE.Group;bench:THREE.Group;plants:THREE.Group[]};
 function fit(source:THREE.Object3D,position:THREE.Vector3,target:THREE.Vector3,rotation=0) {
   const model=source.clone(true);model.rotation.y=rotation;model.updateMatrixWorld(true);
@@ -112,6 +125,7 @@ export function upgradeFurnishings(scene:THREE.Scene,fallback:Models):Promise<vo
     scene.add(model);fallback.bench.visible=false;
   });
   const plantTask=loader.loadAsync('/world-assets/models/floor-plant/floor-plant.glb').then(gltf=>{
+    gltf.scene.traverse(object=>{if(object instanceof THREE.Mesh)addSway(object.material as THREE.Material);});
     const positions=[new THREE.Vector3(5.15,0,-4.7),new THREE.Vector3(-5.15,0,-4.75)];
     positions.forEach((position,index)=>{
       const {model}=fit(gltf.scene,position,new THREE.Vector3(1.30,2.45,1.30),index?1.4:-.35);

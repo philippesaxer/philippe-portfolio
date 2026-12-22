@@ -11,6 +11,7 @@ import { addWorkspaceAssets } from '../../workspace-assets.js';
 import { FootballArea } from './football';
 import { floorMaterial } from './materials';
 import { addDecor } from './decor';
+import { plantTime } from './furnishings';
 import { BeatStation, ProjectBoard } from './stations';
 import { createMusicStudio } from './music-studio';
 import { addBeatCorner, addCeiling, addFloorLamp, addWindow, InteractionMarkers } from './atmosphere';
@@ -32,6 +33,8 @@ export class Room {
   quality = 'high';
   focusMode = false;
   markers: InteractionMarkers;
+  laptop: THREE.Mesh;
+  laptopPower = 0;
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -122,6 +125,7 @@ export class Room {
     // The same laptop, MIDI keyboard and monitors are used on the dedicated beat page.
     const studio=createMusicStudio(1.65);
     studio.root.position.set(-5.22,1.02,0);studio.root.rotation.y=Math.PI/2;studio.root.scale.setScalar(.55);this.scene.add(studio.root);
+    this.laptop=studio.screen;
     studio.draw({index:0,playing:false,elapsed:0,duration:0,compact:false,preview:true});
     // Keep the legacy player detached; its old URL redirects to the new studio.
     this.beats = new BeatStation(new THREE.Scene(),document.querySelector('#beat-audio') as HTMLAudioElement,document.querySelector('#beat-upload') as HTMLInputElement);
@@ -147,6 +151,11 @@ export class Room {
   }
   update(dt: number, time: number, nearest: StationId | null, showMarkers: boolean, animate: boolean) {
     this.markers.update(dt, time, nearest, showMarkers, animate);
+    if (animate) plantTime.value = time;
+    // The beat laptop sleeps until someone comes close.
+    const near = Math.hypot(this.camera.position.x + 5.22, this.camera.position.z) < 4;
+    this.laptopPower = animate ? THREE.MathUtils.damp(this.laptopPower, near ? 1 : 0, 3.5, dt) : 1;
+    (this.laptop.material as THREE.MeshBasicMaterial).color.setScalar(.05 + this.laptopPower * .95);
   }
   resize() {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();

@@ -16,3 +16,12 @@
 .station-navigation{max-width:calc(100vw - 60px)}
 .station-navigation a{min-width:0;white-space:normal;text-align:center}
 .station-navigation a span:not(.station-navigation__icon){overflow-wrap:anywhere}
+
+/* Pages of this site fade gently into each other. */
+@media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  @keyframes page-leave{to{opacity:0;transform:scale(1.02)}}
+  @keyframes page-arrive{from{opacity:0;transform:scale(.985)}}
+  ::view-transition-old(root){animation:page-leave .3s ease both}
+  ::view-transition-new(root){animation:page-arrive .5s cubic-bezier(.22,1,.36,1) both}
+}
