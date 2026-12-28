@@ -21,17 +21,9 @@ export function addWindow(parent: THREE.Object3D, wall: THREE.Material) {
   add(new THREE.BoxGeometry(right - left, bottom, depth), wall, (left + right) / 2, bottom / 2, wallZ);
   add(new THREE.BoxGeometry(right - left, 5 - top, depth), wall, (left + right) / 2, (top + 5) / 2, wallZ);
 
-  // The view outside: sky and two hill layers at different depths.
-  const backdrop = (map: THREE.Texture, w: number, h: number, x: number, y: number, z: number, transparent: boolean) => {
-    const material = new THREE.MeshBasicMaterial({ map, transparent, fog: false, toneMapped: false, depthWrite: !transparent });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
-    mesh.position.set(x, y, z); mesh.rotation.y = Math.PI; parent.add(mesh); return mesh;
-  };
-  const centerX = (left + right) / 2;
-  const view = new WindowView();
-  backdrop(view.sky, 16, 10, centerX, 3.2, 11.5, false);
-  backdrop(view.farHills, 16, 4, centerX + .6, .55, 10.4, true);
-  backdrop(view.nearHills, 14, 3.5, centerX - .3, .2, 9.1, true);
+  // The valley outside starts at the outer face of the wall.
+  const centerX = (left + right) / 2, view = new WindowView(new THREE.Vector3(centerX, 0, 6.5));
+  parent.add(view.landscape);
 
   // Frame, mullions, sill and a faint glass reflection.
   const frame = new THREE.MeshStandardMaterial({ color: 0x3a2e24, roughness: .62 });
@@ -42,7 +34,7 @@ export function addWindow(parent: THREE.Object3D, wall: THREE.Material) {
   add(new THREE.BoxGeometry(.045, height, .05), frame, centerX, bottom + height / 2, 6.4);
   add(new THREE.BoxGeometry(width, .045, .05), frame, centerX, bottom + height * .62, 6.4);
   add(new RoundedBoxGeometry(width + .42, .06, .26, 2, .02), new THREE.MeshStandardMaterial({ color: 0x8a6c50, roughness: .7 }), centerX, bottom - .05, 6.22);
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xa9c3c8, roughness: .04, metalness: 0, transparent: true, opacity: .1, envMapIntensity: 2.2, depthWrite: false });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xa9c3c8, roughness: .34, metalness: 0, transparent: true, opacity: .1, envMapIntensity: 2.2, specularIntensity: .12, depthWrite: false });
   add(new THREE.PlaneGeometry(width, height), glass, centerX, bottom + height / 2, 6.38, false).rotation.y = Math.PI;
   // Invisible blocker: the warm key light must not shine through the window.
   const blocker = add(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), centerX, bottom + height / 2, 6.45);

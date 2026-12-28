@@ -5,6 +5,8 @@ type Collides = (x: number, z: number) => boolean;
 const ballRadius = .13;
 export const isOnRug = (x: number, z: number) => Math.abs(x + .35) < 1.72 && Math.abs(z - 2.5) < 1.45;
 const chairRest = .42;
+// Shooting stars fly high above the valley, well behind the window.
+const skyScale = 22;
 
 // Small things that keep the room alive: a ball to kick, a real clock, coffee steam and the night sky.
 export class RoomLife {
@@ -13,7 +15,6 @@ export class RoomLife {
   private kickPause = 0;
   private hands: { hour: THREE.Object3D; minute: THREE.Object3D; second: THREE.Object3D };
   private steam: { sprite: THREE.Sprite; phase: number }[] = [];
-  private stars: THREE.MeshBasicMaterial[] = [];
   private meteor: THREE.Mesh;
   private nextMeteor = 5;
   private meteorTime = 1;
@@ -109,18 +110,11 @@ export class RoomLife {
 
   private addSky() {
     const centerX = (windowOpening.left + windowOpening.right) / 2;
-    for (let i = 0; i < 4; i++) this.stars.push(new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, fog: false, toneMapped: false, depthWrite: false }));
-    const geometry = new THREE.CircleGeometry(.018, 10);
-    let seed = 4412; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
-    for (let i = 0; i < 36; i++) {
-      const star = new THREE.Mesh(geometry, this.stars[i % 4]); star.rotation.y = Math.PI;
-      star.position.set(centerX + (random() - .5) * 9, 2.7 + random() * 3.6, 11.4); star.scale.setScalar(.6 + random() * .9); this.scene.add(star);
-    }
     const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 8;
     const ctx = canvas.getContext('2d')!, trail = ctx.createLinearGradient(0, 0, 256, 0);
     trail.addColorStop(0, 'rgba(220,238,255,0)'); trail.addColorStop(1, 'rgba(255,255,255,1)'); ctx.fillStyle = trail; ctx.fillRect(0, 2, 256, 4);
     const meteor = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .035), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, opacity: 0, fog: false, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }));
-    meteor.position.set(centerX, 4, 11.35); meteor.visible = false; this.scene.add(meteor); return meteor;
+    meteor.scale.setScalar(skyScale); meteor.position.set(centerX, 40, 6.4 + 5 * skyScale); meteor.renderOrder = 10; meteor.visible = false; this.scene.add(meteor); return meteor;
   }
 
   // Walking past close by gives the seat a gentle turn; it settles back on its own.
@@ -139,14 +133,13 @@ export class RoomLife {
     this.hands.second.rotation.z = -seconds * Math.PI / 30;
     this.hands.minute.rotation.z = -minutes * Math.PI / 30;
     this.hands.hour.rotation.z = -(now.getHours() % 12 + minutes / 60) * Math.PI / 6;
-    if (!animate) { for (const material of this.stars) { material.opacity = .7 * night; material.visible = night > .05; } return; }
+    if (!animate) return;
     for (const { sprite, phase } of this.steam) {
       const life = (time * .16 + phase) % 1, origin = sprite.userData.origin as THREE.Vector3;
       sprite.position.set(origin.x + Math.sin(life * 5 + phase * 9 + time * .3) * .022 * (.3 + life), origin.y + .03 + life * .3, origin.z);
       sprite.scale.set(.07 + life * .09, .13 + life * .14, 1);
       sprite.material.opacity = Math.sin(life * Math.PI) * .15;
     }
-    this.stars.forEach((material, i) => { material.opacity = (.45 + Math.sin(time * (1.1 + i * .37) + i * 1.9) * .4) * night; material.visible = night > .05; });
     this.nextMeteor -= dt;
     if (this.nextMeteor <= 0 && night > .6) {
       this.nextMeteor = 12 + Math.random() * 14; this.meteorTime = 0;
@@ -160,8 +153,9 @@ export class RoomLife {
     if (this.meteor.visible) {
       this.meteorTime += dt / .9;
       const travelled = this.meteorTime * 3.4;
-      this.meteor.position.x = this.meteor.userData.startX + this.meteor.userData.direction * travelled * .95;
-      this.meteor.position.y = this.meteor.userData.startY - travelled * .315;
+      const centerX = (windowOpening.left + windowOpening.right) / 2;
+      this.meteor.position.x = centerX + (this.meteor.userData.startX - centerX + this.meteor.userData.direction * travelled * .95) * skyScale;
+      this.meteor.position.y = 1.65 + (this.meteor.userData.startY - 1.65 - travelled * .315) * skyScale;
       (this.meteor.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.sin(Math.min(1, this.meteorTime) * Math.PI)) * .9;
     }
   }

@@ -22,7 +22,7 @@ import { createOfficeChair, createStool } from './seating';
 
 export class Room {
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .08, 80);
+  camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .08, 800);
   renderer: THREE.WebGLRenderer;
   composer: EffectComposer;
   football: FootballArea;
@@ -156,6 +156,7 @@ export class Room {
     this.resize(); this.setQuality('high');
   }
   setQuality(value: string) {
+    if ((value === 'performance') !== (this.quality === 'performance')) this.window.setDetail(value !== 'performance');
     this.quality = value;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, value === 'performance' ? 1 : 1.5));
     this.renderer.shadowMap.enabled = value !== 'performance';
@@ -163,7 +164,7 @@ export class Room {
   }
   update(dt: number, time: number, nearest: StationId | null, showMarkers: boolean, animate: boolean) {
     this.markers.update(dt, time, nearest, showMarkers, animate);
-    this.window.update(dt);
+    this.window.update(dt, time, animate);
     this.life.update(dt, time, animate, this.window.phase.night);
     this.deskScreen.update(dt, animate);
     this.football.updateDoors(dt, this.camera.position.x, this.camera.position.z, animate);
@@ -189,5 +190,5 @@ export class Room {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
     this.renderer.setSize(innerWidth, innerHeight); this.composer.setSize(innerWidth, innerHeight);
   }
-  render() { if (this.quality === 'performance' || this.focusMode) this.renderer.render(this.scene, this.camera); else this.composer.render(); }
+  render() { this.window.cull(this.camera); if (this.quality === 'performance' || this.focusMode) this.renderer.render(this.scene, this.camera); else this.composer.render(); }
 }

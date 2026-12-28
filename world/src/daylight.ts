@@ -1,10 +1,8 @@
 import * as THREE from 'three';
+import { createLandscape } from './landscape';
 
-type Rgb = [number, number, number];
-const clamp = THREE.MathUtils.clamp;
-
-// Approximate height of the sun in degrees for central Europe, from the visitor's own clock.
-export function sunElevation(date: Date) {
+// Approximate position of the sun for central Europe, from the visitor's own clock.
+export function sunPosition(date: Date) {
   const start = new Date(date.getFullYear(), 0, 1);
   const day = (date.getTime() - start.getTime()) / 864e5;
   const winterOffset = Math.max(start.getTimezoneOffset(), new Date(date.getFullYear(), 6, 1).getTimezoneOffset());
@@ -12,7 +10,10 @@ export function sunElevation(date: Date) {
   const hours = date.getHours() + date.getMinutes() / 60 - summerTime;
   const latitude = 47.4 * Math.PI / 180, declination = -23.44 * Math.PI / 180 * Math.cos(2 * Math.PI * (day + 10) / 365);
   const hourAngle = (hours - 12.4) * 15 * Math.PI / 180;
-  return Math.asin(Math.sin(latitude) * Math.sin(declination) + Math.cos(latitude) * Math.cos(declination) * Math.cos(hourAngle)) * 180 / Math.PI;
+  const elevation = Math.asin(Math.sin(latitude) * Math.sin(declination) + Math.cos(latitude) * Math.cos(declination) * Math.cos(hourAngle));
+  // Angle from south, positive towards the west.
+  const azimuth = Math.atan2(Math.sin(hourAngle), Math.cos(hourAngle) * Math.sin(latitude) - Math.tan(declination) * Math.cos(latitude));
+  return { elevation: elevation * 180 / Math.PI, azimuth };
 }
 
 // Three shares that always add up to one.
@@ -22,108 +23,50 @@ export function dayPhase(elevation: number) {
 }
 type Phase = ReturnType<typeof dayPhase>;
 
-const mix = (phase: Phase, night: Rgb, dusk: Rgb, day: Rgb): Rgb => [0, 1, 2].map(i => night[i] * phase.night + dusk[i] * phase.dusk + day[i] * phase.day) as Rgb;
-const css = (color: Rgb, alpha = 1) => `rgba(${color.map(Math.round).join(',')},${alpha})`;
-const randomFrom = (seed: number) => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
-
-function drawSky(canvas: HTMLCanvasElement, phase: Phase) {
-  const ctx = canvas.getContext('2d')!;
-  const sky = ctx.createLinearGradient(0, 0, 0, 1280);
-  sky.addColorStop(0, css(mix(phase, [5, 13, 20], [38, 48, 88], [70, 126, 178])));
-  sky.addColorStop(.45, css(mix(phase, [16, 37, 58], [112, 84, 118], [112, 164, 201])));
-  sky.addColorStop(.72, css(mix(phase, [41, 69, 90], [222, 134, 92], [168, 201, 214])));
-  sky.addColorStop(1, css(mix(phase, [60, 91, 98], [240, 178, 112], [196, 214, 212])));
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, 2048, 1280);
-  const random = randomFrom(9177), starlight = clamp(phase.night * 1.15 - .1, 0, 1);
-  if (starlight > 0) for (let i = 0; i < 900; i++) {
-    const x = random() * 2048, y = random() * 820, size = random() < .06 ? 2.2 : .6 + random() * 1.1;
-    ctx.fillStyle = `rgba(235,245,255,${(.25 + random() * .7) * starlight})`;
-    ctx.beginPath(); ctx.arc(x, y, size, 0, Math.PI * 2); ctx.fill();
-  }
-  if (phase.night > .02) {
-    // Moon with a soft halo.
-    ctx.globalAlpha = phase.night;
-    const moonX = 1180, moonY = 300;
-    const halo = ctx.createRadialGradient(moonX, moonY, 20, moonX, moonY, 260);
-    halo.addColorStop(0, 'rgba(230,240,220,.55)'); halo.addColorStop(.25, 'rgba(190,215,205,.16)'); halo.addColorStop(1, 'rgba(120,160,170,0)');
-    ctx.fillStyle = halo; ctx.fillRect(moonX - 260, moonY - 260, 520, 520);
-    ctx.fillStyle = '#f2f4e6'; ctx.beginPath(); ctx.arc(moonX, moonY, 58, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(180,190,170,.35)';
-    for (const [dx, dy, r] of [[-18, -12, 13], [16, 10, 9], [-6, 22, 7], [22, -20, 6]]) { ctx.beginPath(); ctx.arc(moonX + dx, moonY + dy, r, 0, Math.PI * 2); ctx.fill(); }
-    ctx.globalAlpha = 1;
-  }
-  if (phase.dusk > .02) {
-    // The low sun warms the horizon.
-    const glow = ctx.createRadialGradient(900, 890, 10, 900, 890, 620);
-    glow.addColorStop(0, `rgba(255,226,160,${.85 * phase.dusk})`); glow.addColorStop(.12, `rgba(255,190,112,${.5 * phase.dusk})`); glow.addColorStop(1, 'rgba(255,140,90,0)');
-    ctx.fillStyle = glow; ctx.fillRect(0, 200, 2048, 1080);
-  }
-  // Soft clouds, white by day and pink at dusk.
-  const cloudiness = phase.day * .5 + phase.dusk * .3;
-  if (cloudiness > .02) {
-    const cloud = mix(phase, [120, 140, 160], [255, 176, 150], [246, 249, 248]), place = randomFrom(5023);
-    for (let i = 0; i < 9; i++) {
-      const x = place() * 2048, y = 330 + place() * 430, size = 60 + place() * 70;
-      for (let puff = 0; puff < 9; puff++) {
-        const px = x + (puff - 4) * size * .55, py = y + (place() - .5) * size * .35, radius = size * (.55 + place() * .5) * (1 - Math.abs(puff - 4) * .13);
-        ctx.save(); ctx.translate(px, py); ctx.scale(1.5, .55);
-        const soft = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
-        soft.addColorStop(0, css(cloud, cloudiness)); soft.addColorStop(1, css(cloud, 0));
-        ctx.fillStyle = soft; ctx.fillRect(-radius, -radius, radius * 2, radius * 2); ctx.restore();
-      }
-    }
-  }
-}
-
-// Hills with scattered village lights; drawn on a transparent layer for parallax.
-function drawHills(canvas: HTMLCanvasElement, far: boolean, phase: Phase) {
-  const ctx = canvas.getContext('2d')!; ctx.clearRect(0, 0, 2048, 512);
-  const random = randomFrom(far ? 311 : 7741);
-  ctx.fillStyle = css(far ? mix(phase, [27, 49, 65], [94, 74, 96], [112, 146, 146]) : mix(phase, [13, 26, 28], [38, 40, 44], [66, 98, 68]));
-  ctx.beginPath(); ctx.moveTo(0, 512);
-  const points: [number, number][] = [];
-  for (let x = 0; x <= 2048; x += 32) {
-    const y = (far ? 230 : 300) + Math.sin(x * (far ? .0021 : .0034) + (far ? 1.3 : .2)) * (far ? 90 : 60) + Math.sin(x * .011) * 14 + random() * 6;
-    points.push([x, y]); ctx.lineTo(x, y);
-  }
-  ctx.lineTo(2048, 512); ctx.closePath(); ctx.fill();
-  const lights = 1 - phase.day;
-  if (!far && lights > .05) for (let i = 0; i < 70; i++) {
-    const [x, y] = points[Math.floor(random() * points.length)];
-    const ly = y + 30 + random() * 160;
-    ctx.fillStyle = random() > .3 ? `rgba(255,214,140,${(.55 + random() * .45) * lights})` : `rgba(210,235,255,${.7 * lights})`;
-    ctx.fillRect(x + random() * 30, ly, 3 + random() * 3, 3 + random() * 2);
-  }
-}
-
 // The view outside and the light falling in follow the visitor's time of day.
 export class WindowView {
   phase = dayPhase(-90);
-  private drawn = Infinity;
-  private wait = 0;
-  private layers = [[2048, 1280], [2048, 512], [2048, 512]].map(([width, height]) => {
-    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
-    const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-    return { canvas, texture };
-  });
   light = new THREE.SpotLight(0x9fbcd6, 9, 9, .62, .85, 1.6);
-  sky = this.layers[0].texture; farHills = this.layers[1].texture; nearHills = this.layers[2].texture;
+  readonly landscape: THREE.Group;
+  private uniforms: ReturnType<typeof createLandscape>['uniforms'];
+  readonly setDetail: (high: boolean) => void;
+  private wait = 0;
+  private opening: THREE.Sphere;
+  private frustum = new THREE.Frustum();
+  private projection = new THREE.Matrix4();
 
-  constructor() { this.update(0); }
+  constructor(origin: THREE.Vector3) {
+    const { group, uniforms, setDetail } = createLandscape(origin); this.landscape = group; this.uniforms = uniforms; this.setDetail = setDetail;
+    this.opening = new THREE.Sphere(new THREE.Vector3(origin.x, 2, origin.z), 1.75);
+    this.update(0, 0, false);
+  }
 
-  update(dt: number) {
+  // The valley only costs time while the window is on screen.
+  cull(camera: THREE.PerspectiveCamera) {
+    camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    this.landscape.visible = this.frustum.intersectsSphere(this.opening);
+  }
+
+  update(dt: number, time: number, animate: boolean) {
+    if (animate) this.uniforms.uTime.value = time;
     this.wait -= dt; if (this.wait > 0) return;
     this.wait = 30;
-    const elevation = sunElevation(new Date());
-    // Redraw only when the sky would look different.
-    if (Math.abs(elevation - this.drawn) < .6) return;
-    const before = this.phase, first = this.drawn === Infinity; this.drawn = elevation;
-    const phase = this.phase = dayPhase(elevation);
-    if (!first && before.day === phase.day && before.night === phase.night) return;
-    drawSky(this.layers[0].canvas, phase); drawHills(this.layers[1].canvas, true, phase); drawHills(this.layers[2].canvas, false, phase);
-    for (const { texture } of this.layers) texture.needsUpdate = true;
-    const color = mix(phase, [159, 188, 214], [255, 176, 112], [232, 240, 246]);
-    this.light.color.setRGB(color[0] / 255, color[1] / 255, color[2] / 255, THREE.SRGBColorSpace);
+    const { elevation, azimuth } = sunPosition(new Date()), phase = this.phase = dayPhase(elevation), u = this.uniforms;
+    const blend = (target: THREE.Color, night: number, dusk: number, day: number, strength = [1, 1, 1]) => {
+      const part = new THREE.Color(); target.setRGB(0, 0, 0);
+      for (const [hex, share] of [[night, phase.night * strength[0]], [dusk, phase.dusk * strength[1]], [day, phase.day * strength[2]]]) target.add(part.setHex(hex).multiplyScalar(share));
+    };
+    blend(u.uZenith.value, 0x050b18, 0x33507f, 0x2f6fb8); blend(u.uMiddle.value, 0x0e2038, 0xa58aa6, 0x7fb2dc); blend(u.uHorizon.value, 0x24405a, 0xf2b07c, 0xcfe1ea);
+    blend(u.uLight.value, 0x9db8dc, 0xff9c5c, 0xfff0d6, [.16, 1.15, 2.3]); blend(u.uAmbient.value, 0x2a4266, 0x8a84a8, 0xa9c8e6, [.55, .75, .9]);
+    blend(u.uGlow.value, 0x000000, 0xff9a50, 0xfff3d8, [0, 1, .8]);
+    u.uNight.value = phase.night; u.uDusk.value = phase.dusk; u.uDay.value = phase.day;
+    // The window faces south. The sun's path is narrowed a little so that sunsets stay in view.
+    const west = azimuth * .55, height = Math.max(elevation, -6) * Math.PI / 180;
+    u.uSunDirection.value.set(-Math.sin(west) * Math.cos(height), Math.sin(height), Math.cos(west) * Math.cos(height));
+    if (phase.night > .6) u.uLightDirection.value.copy(u.uMoonDirection.value);
+    else u.uLightDirection.value.copy(u.uSunDirection.value).setY(Math.max(u.uSunDirection.value.y, .1)).normalize();
+    blend(this.light.color, 0x9fbcd6, 0xffb070, 0xe8f0f6);
     this.light.intensity = 9 * phase.night + 16 * phase.dusk + 30 * phase.day;
   }
 }
