@@ -8,6 +8,7 @@ import { loadWorldModels } from './assets';
 import { roomObjects, type StationId } from './data';
 import { isOnRug } from './life';
 import { Joystick } from './joystick';
+import { TouchTutorial } from './tutorial';
 
 const $ = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const canvas=$<HTMLCanvasElement>('world');
@@ -45,6 +46,7 @@ let activeStation:'beats'|'board'|null=null;
 const stationReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
 const sofaReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
 const keys=new Set<string>(),joystick=new Joystick($('joystick'));
+const tutorial=new TouchTutorial(hud);let tutorialReady=touch;
 const clock=new THREE.Clock(),raycaster=new THREE.Raycaster();
 let lastStep=0;
 const eyeHeight=1.65,jumpGravity=14.4;
@@ -149,6 +151,7 @@ function begin() {
 }
 $('start').addEventListener('click',begin);
 $('resume').addEventListener('click',begin);
+$('tutorial-restart').addEventListener('click',()=>{begin();tutorial.start();});
 function openPanel(){
   state='panel';keys.clear();joystick.reset();velocity.set(0,0);document.exitPointerLock?.();settings.hidden=false;
 }
@@ -226,7 +229,6 @@ canvas.addEventListener('pointermove',event=>{
   if(lastTouch&&lastTouch.id!==event.pointerId)return;
   if(state==='seated'&&lastTouch){yaw-=(event.clientX-lastTouch.x)*.006;pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006,-1.0,1.0);lastTouch={id:event.pointerId,x:event.clientX,y:event.clientY};return;}
   if(!touch||!lastTouch||state!=='playing')return;
-  $('look-hint').classList.add('was-used');
   yaw-=(event.clientX-lastTouch.x)*.006*sensitivity;
   pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006*sensitivity,-1.25,1.25);
   lastTouch={id:event.pointerId,x:event.clientX,y:event.clientY};
@@ -377,6 +379,8 @@ function animate(){
     const label=aimedLamp>=0?(room.lamps.isOn(aimedLamp)?'Licht ausschalten':'Licht einschalten'):candidate?.label;
     interaction.hidden=!label;
     if(label)interaction.textContent=(touch?'':'[ E ]  ')+t(label);
+    if(tutorialReady){tutorialReady=false;tutorial.startOnFirstVisit();}
+    tutorial.update(dt,room.camera.position.x,room.camera.position.z,yaw,jumpHeight>0,!!label);
   }
   room.update(dt,time,state==='playing'?nearest:null,state!=='station'&&!room.focusMode,!reduced);
   room.camera.rotation.set(pitch,yaw,0);

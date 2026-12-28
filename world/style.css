@@ -31,7 +31,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .icon-button,.interaction,.jump-button,.joystick-zone{pointer-events:auto}.icon-button{width:44px;height:44px;padding:0}
 .crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#eff5e5;box-shadow:0 0 0 3px #0c1d14a0}
 .interaction{position:absolute;left:50%;top:57%;transform:translateX(-50%);padding:.8rem 1rem;background:#13271fdd;color:#eaf3e5;border:1px solid #a0bd9e;white-space:nowrap}
-.joystick-zone,.touch-hint,.jump-button{display:none}
+.joystick-zone,.jump-button,.tutorial,.swipe-demo,.finger,.touch-only{display:none}
 .penalty-panel{position:fixed;z-index:3;bottom:24px;left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 32px));padding:20px;background:#14251eed;border:1px solid #89a589}
 .penalty-panel strong{display:block;margin:.45rem 0;font-size:.85rem;letter-spacing:.08em}.penalty-panel label{font-size:.8rem}.penalty-panel input{display:block;width:100%;margin:.8rem 0}.penalty-panel p{font-size:.8rem;color:#d5e1d1;margin:.75rem 0 0}
 @media(pointer:coarse){.hud-bottom{display:none}.jump-button{display:block;position:absolute;right:4%;bottom:6%;min-width:72px;min-height:50px;padding:.65rem 1rem;border:1px solid #a4bca3;border-radius:16px;background:#142a21df;color:#fff;font-weight:700;touch-action:manipulation}.interaction{top:auto;bottom:18%;left:auto;right:4%;transform:none;white-space:normal;max-width:43%}.instructions{display:none}}
@@ -147,11 +147,40 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
   .is-active .joystick{opacity:1;border-color:#c1d4b2b3}
   .is-active .joystick-knob{transition:none}
   .is-running .joystick{border-color:#dcebd2;box-shadow:0 0 0 5px #c1d4b238}
-  .touch-hint{display:block;position:absolute;pointer-events:none;padding:.35rem .75rem;border-radius:999px;background:#142a21c7;white-space:nowrap;font-size:.85rem;color:#eaf3e5;transition:opacity .4s}
-  .joystick-zone .touch-hint{left:calc(86px + env(safe-area-inset-left));bottom:calc(168px + env(safe-area-inset-bottom));transform:translateX(-50%)}
-  .look-hint{right:calc(4% + env(safe-area-inset-right));bottom:46%}
-  .interaction:not([hidden])~.look-hint,.joystick-zone.was-used .touch-hint,.look-hint.was-used,.joystick-zone.is-active .touch-hint{opacity:0}
   .jump-button{display:grid;place-items:center;right:calc(22px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom));width:72px;height:72px;min-width:0;padding:0;border:1.5px solid #c1d4b266;border-radius:50%;background:#142a21b8;color:#dcebd2;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .15s,color .15s,transform .15s}
   .jump-button:active{background:#dcebd2;color:#142a21;transform:scale(.94)}
   .interaction{right:calc(22px + env(safe-area-inset-right));bottom:calc(154px + env(safe-area-inset-bottom))}
+
+  /* Tutorial: one sentence, one gesture, everything else steps back. */
+  .touch-only{display:inline-block}
+  .tutorial:not([hidden]){display:block;position:absolute;left:50%;top:calc(92px + env(safe-area-inset-top));width:min(320px,calc(100% - 40px));transform:translateX(-50%);padding:1.05rem 1.2rem .7rem;border-radius:22px;background:#12261d;box-shadow:0 12px 40px #0008;color:#f0f6eb;text-align:center;animation:tutorial-in .35s ease-out}
+  .tutorial p{margin:0;font-size:1.15rem;font-weight:600;line-height:1.35;text-wrap:balance}
+  .tutorial.is-done p{color:#a9dc92}.tutorial.is-done p::after{content:" ✓"}
+  .tutorial-foot{display:flex;align-items:center;justify-content:space-between;margin-top:.35rem}
+  .tutorial-dots{display:flex;gap:7px}.tutorial-dots i{width:8px;height:8px;border-radius:9px;background:#ffffff38;transition:width .25s,background .25s}
+  .tutorial-dots .now{width:22px;background:#dcebd2}.tutorial-dots .done{background:#a9dc92}
+  .tutorial button{min-height:44px;padding:0 .2rem;border:0;background:none;color:#c9d9c1;font:inherit;font-size:.95rem;pointer-events:auto}
+  .joystick-zone,.jump-button{transition:opacity .3s}
+  #hud[data-step=look] .joystick,#hud[data-step=jump] .joystick,#hud[data-step=move] .jump-button,#hud[data-step=look] .jump-button{opacity:.22}
+  #hud:is([data-step=move],[data-step=look],[data-step=jump]) .interaction{visibility:hidden}
+  .finger{position:absolute;width:58px;height:58px;fill:#f4f8ef;stroke:#173121;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 3px 7px #0009);pointer-events:none}
+  .joystick-knob .finger{left:1px;top:18px}
+  #hud[data-step=move] .joystick-zone:not(.is-active) .finger{display:block}
+  #hud[data-step=move] .joystick{opacity:1;border-color:#dcebd2}
+  #hud[data-step=move] .joystick-zone:not(.is-active) .joystick-knob{animation:tutorial-push 2.2s ease-in-out infinite}
+  #hud[data-step=look] .swipe-demo{display:block;position:absolute;left:50%;top:58%;width:200px;height:70px;margin-left:-100px;pointer-events:none}
+  .swipe-track{position:absolute;left:10px;right:10px;top:6px;height:6px;border-radius:9px;background:linear-gradient(90deg,#dcebd200,#dcebd2b0,#dcebd200)}
+  .swipe-demo .finger{display:block;left:74px;top:2px;animation:tutorial-swipe 2.6s ease-in-out infinite}
+  #hud[data-step=jump] .jump-button{border-color:#dcebd2;animation:tutorial-ring 1.5s ease-out infinite}
+  #hud[data-step=jump] .jump-button .finger{display:block;left:12px;top:34px;color:#173121;animation:tutorial-tap 1.5s ease-in-out infinite}
 }
+@media(pointer:coarse) and (max-height:480px){
+  .tutorial:not([hidden]){top:calc(12px + env(safe-area-inset-top));padding:.7rem 1.1rem .3rem}
+  .tutorial p{font-size:1.05rem}
+}
+@keyframes tutorial-in{from{opacity:0;transform:translate(-50%,-10px)}}
+@keyframes tutorial-push{0%,15%{transform:none}50%,75%{transform:translateY(-40px)}100%{transform:none}}
+@keyframes tutorial-swipe{0%,100%{transform:translateX(-62px)}50%{transform:translateX(62px)}}
+@keyframes tutorial-tap{0%,100%{transform:translateY(8px)}45%{transform:none}}
+@keyframes tutorial-ring{0%{box-shadow:0 0 0 0 #dcebd299}100%{box-shadow:0 0 0 22px #dcebd200}}
+@media(prefers-reduced-motion:reduce){.tutorial,.joystick-knob,.jump-button,.finger{animation:none!important}}
