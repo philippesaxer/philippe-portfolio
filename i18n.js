@@ -319,7 +319,7 @@ const english = {
   "Links":"Left",
   "Zurück":"Back",
   "Rechts":"Right",
-  "Zum Umsehen auf dem Bild ziehen":"Drag on the screen to look around",
+  "Zum Umsehen ziehen":"Drag to look around",
   "Einstellungen":"Settings",
   "Wähle die Darstellung, die zu deinem Gerät passt.":"Choose the graphics setting that suits your device.",
   "Grafik":"Graphics",

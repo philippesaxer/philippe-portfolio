@@ -7,6 +7,7 @@ import { FallScene } from './fall';
 import { loadWorldModels } from './assets';
 import { roomObjects, type StationId } from './data';
 import { isOnRug } from './life';
+import { Joystick } from './joystick';
 
 const $ = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const canvas=$<HTMLCanvasElement>('world');
@@ -43,7 +44,7 @@ let yaw=0,pitch=0,nearest:StationId|null=null,muted=false,aimedLamp=-1;
 let activeStation:'beats'|'board'|null=null;
 const stationReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
 const sofaReturn={position:new THREE.Vector3(),yaw:0,pitch:0,fov:75};
-const keys=new Set<string>(),touchKeys=new Set<string>();
+const keys=new Set<string>(),joystick=new Joystick($('joystick'));
 const clock=new THREE.Clock(),raycaster=new THREE.Raycaster();
 let lastStep=0;
 const eyeHeight=1.65,jumpGravity=14.4;
@@ -149,7 +150,7 @@ function begin() {
 $('start').addEventListener('click',begin);
 $('resume').addEventListener('click',begin);
 function openPanel(){
-  state='panel';keys.clear();touchKeys.clear();velocity.set(0,0);document.exitPointerLock?.();settings.hidden=false;
+  state='panel';keys.clear();joystick.reset();velocity.set(0,0);document.exitPointerLock?.();settings.hidden=false;
 }
 $('settings-open').addEventListener('click',openPanel);
 document.addEventListener('pointerlockchange',()=>{
@@ -189,7 +190,7 @@ function stationTarget(which:'beats'|'board'){
 function enterStation(which:'beats'|'board'){
   if(which==='board'){location.href='/whiteboard/';return;}
   stationReturn.position.copy(room.camera.position);stationReturn.position.y=eyeHeight;stationReturn.yaw=yaw;stationReturn.pitch=pitch;stationReturn.fov=room.camera.fov;resetMovementAnimation();
-  activeStation=which;state='transition';room.focusMode=true;keys.clear();touchKeys.clear();hud.hidden=true;document.exitPointerLock?.();
+  activeStation=which;state='transition';room.focusMode=true;keys.clear();joystick.reset();hud.hidden=true;document.exitPointerLock?.();
   const target=stationTarget(which);
   tweenView(target,()=>{
     state='station';$('station-ui').hidden=false;$('station-actions').hidden=false;
@@ -212,27 +213,25 @@ $('beat-play-action').addEventListener('click',()=>room.beats.play());
 $('beat-file-action').addEventListener('click',()=>$<HTMLInputElement>('beat-upload').click());
 $('board-add-action').addEventListener('click',()=>room.board.beginEdit());
 
-let lastTouch:{x:number;y:number}|null=null;
+// The finger that looks around is tracked by id, so the other thumb can steer at the same time.
+let lastTouch:{id:number;x:number;y:number}|null=null;
 canvas.addEventListener('pointerdown',event=>{
-  if(state==='seated'){lastTouch={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);return;}
+  if(state==='seated'){if(lastTouch)return;lastTouch={id:event.pointerId,x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);return;}
   if(state==='station'){event.preventDefault();stationHit(event);return;}
   if(state!=='playing')return;
-  if(touch)lastTouch={x:event.clientX,y:event.clientY};
+  if(touch){if(!lastTouch){lastTouch={id:event.pointerId,x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);}}
   else if(document.pointerLockElement===canvas)interact();else lockPointer();
 });
 canvas.addEventListener('pointermove',event=>{
-  if(state==='seated'&&lastTouch){yaw-=(event.clientX-lastTouch.x)*.006;pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006,-1.0,1.0);lastTouch={x:event.clientX,y:event.clientY};return;}
+  if(lastTouch&&lastTouch.id!==event.pointerId)return;
+  if(state==='seated'&&lastTouch){yaw-=(event.clientX-lastTouch.x)*.006;pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006,-1.0,1.0);lastTouch={id:event.pointerId,x:event.clientX,y:event.clientY};return;}
   if(!touch||!lastTouch||state!=='playing')return;
+  $('look-hint').classList.add('was-used');
   yaw-=(event.clientX-lastTouch.x)*.006*sensitivity;
   pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastTouch.y)*.006*sensitivity,-1.25,1.25);
-  lastTouch={x:event.clientX,y:event.clientY};
+  lastTouch={id:event.pointerId,x:event.clientX,y:event.clientY};
 });
-window.addEventListener('pointerup',()=>{lastTouch=null;});
-document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button=>{
-  const key=button.dataset.move!;
-  button.addEventListener('pointerdown',event=>{event.preventDefault();touchKeys.add(key);button.setPointerCapture(event.pointerId);});
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,()=>touchKeys.delete(key));
-});
+for(const name of ['pointerup','pointercancel'] as const)window.addEventListener(name,event=>{if(lastTouch?.id===event.pointerId)lastTouch=null;});
 $('jump').addEventListener('click',jump);
 window.addEventListener('keydown',event=>{
   if(state==='seated'){if(['KeyE','Space','Escape'].includes(event.code)){event.preventDefault();standUp();}return;}
@@ -257,7 +256,7 @@ window.addEventListener('keydown',event=>{
   keys.add(event.code);
 });
 window.addEventListener('keyup',event=>keys.delete(event.code));
-window.addEventListener('blur',()=>{keys.clear();touchKeys.clear();});
+window.addEventListener('blur',()=>{keys.clear();joystick.reset();});
 interaction.addEventListener('click',interact);
 function interact(){
   if(state!=='playing')return;
@@ -276,7 +275,7 @@ function interact(){
 function sitDown(){
   if(state!=='playing')return;
   sofaReturn.position.copy(room.camera.position);sofaReturn.position.y=eyeHeight;sofaReturn.yaw=yaw;sofaReturn.pitch=pitch;sofaReturn.fov=room.camera.fov;resetMovementAnimation();
-  state='transition';keys.clear();touchKeys.clear();hud.hidden=true;document.exitPointerLock?.();
+  state='transition';keys.clear();joystick.reset();hud.hidden=true;document.exitPointerLock?.();
   const duration=reduced?0:.65,view={yaw,pitch};
   const facing=yaw+Math.atan2(Math.sin(-yaw),Math.cos(-yaw));
   gsap.to(room.camera.position,{x:3.55,z:5.24,duration,ease:'power2.inOut'});
@@ -287,7 +286,7 @@ function sitDown(){
 }
 function standUp(){
   if(state!=='seated')return;
-  state='transition';$('sofa-ui').hidden=true;keys.clear();touchKeys.clear();lockPointer();
+  state='transition';$('sofa-ui').hidden=true;keys.clear();joystick.reset();lockPointer();
   const duration=reduced?0:.68,view={yaw,pitch};
   const facing=yaw+Math.atan2(Math.sin(sofaReturn.yaw-yaw),Math.cos(sofaReturn.yaw-yaw));
   gsap.to(room.camera.position,{x:sofaReturn.position.x,z:sofaReturn.position.z,duration,ease:'power2.inOut'});
@@ -311,11 +310,12 @@ sensitivityInput.addEventListener('input',()=>{
 $('sound-toggle').addEventListener('click',()=>{muted=!muted;beatAudio.muted=muted;$('sound-toggle').textContent=t(muted?'Ton: aus':'Ton: an');});
 
 function move(dt: number, time: number) {
-  const forward = Number(keys.has('KeyW') || keys.has('ArrowUp') || touchKeys.has('forward')) - Number(keys.has('KeyS') || keys.has('ArrowDown') || touchKeys.has('back'));
-  const side = Number(keys.has('KeyD') || keys.has('ArrowRight') || touchKeys.has('right')) - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touchKeys.has('left'));
-  const length = Math.hypot(forward, side) || 1;
+  const forward = Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown')) + joystick.y;
+  const side = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')) + joystick.x;
+  // Keys always give full speed; the stick also allows a slow walk.
+  const length = Math.max(1, Math.hypot(forward, side));
   const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
-  const speed = sprinting && forward > 0 ? sprintSpeed : walkSpeed;
+  const speed = (sprinting && forward > 0) || joystick.running ? sprintSpeed : walkSpeed;
   // Ease into and out of motion; slightly faster braking than accelerating feels responsive.
   const targetX = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) / length * speed;
   const targetZ = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) / length * speed;

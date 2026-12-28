@@ -28,13 +28,13 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .hud-top,.hud-bottom{position:absolute;left:4%;right:4%;display:flex;justify-content:space-between;align-items:center}
 .hud-top{top:4%;justify-content:flex-end}
 .hud-bottom{bottom:4%;font-size:.62rem;letter-spacing:.14em;color:#cedbc9}
-.icon-button,.interaction,.jump-button,.mobile-controls button{pointer-events:auto}.icon-button{width:44px;height:44px;padding:0}
+.icon-button,.interaction,.jump-button,.joystick-zone{pointer-events:auto}.icon-button{width:44px;height:44px;padding:0}
 .crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#eff5e5;box-shadow:0 0 0 3px #0c1d14a0}
 .interaction{position:absolute;left:50%;top:57%;transform:translateX(-50%);padding:.8rem 1rem;background:#13271fdd;color:#eaf3e5;border:1px solid #a0bd9e;white-space:nowrap}
-.mobile-controls,.jump-button{display:none}
+.joystick-zone,.touch-hint,.jump-button{display:none}
 .penalty-panel{position:fixed;z-index:3;bottom:24px;left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 32px));padding:20px;background:#14251eed;border:1px solid #89a589}
 .penalty-panel strong{display:block;margin:.45rem 0;font-size:.85rem;letter-spacing:.08em}.penalty-panel label{font-size:.8rem}.penalty-panel input{display:block;width:100%;margin:.8rem 0}.penalty-panel p{font-size:.8rem;color:#d5e1d1;margin:.75rem 0 0}
-@media(pointer:coarse){.mobile-controls{display:block;position:absolute;left:4%;bottom:6%;text-align:center}.mobile-controls button{width:47px;height:47px;border:1px solid #a4bca3;background:#142a21bf;color:#fff;font-size:1.3rem;touch-action:none}.mobile-controls small{display:block;margin-top:5px;font-size:.6rem}.hud-bottom{display:none}.jump-button{display:block;position:absolute;right:4%;bottom:6%;min-width:72px;min-height:50px;padding:.65rem 1rem;border:1px solid #a4bca3;border-radius:16px;background:#142a21df;color:#fff;font-weight:700;touch-action:manipulation}.interaction{top:auto;bottom:18%;left:auto;right:4%;transform:none;white-space:normal;max-width:43%}.instructions{display:none}}
+@media(pointer:coarse){.hud-bottom{display:none}.jump-button{display:block;position:absolute;right:4%;bottom:6%;min-width:72px;min-height:50px;padding:.65rem 1rem;border:1px solid #a4bca3;border-radius:16px;background:#142a21df;color:#fff;font-weight:700;touch-action:manipulation}.interaction{top:auto;bottom:18%;left:auto;right:4%;transform:none;white-space:normal;max-width:43%}.instructions{display:none}}
 @media(prefers-reduced-motion:reduce){.intro-lines{animation:none}}
 
 /* Keep the ball and goal visible while the player aims. */
@@ -61,7 +61,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .intro-bottom .text-button{pointer-events:auto;border:1px solid #c6e1c5;padding:.75rem 1rem;border-radius:999px;background:#0d2118a8}
 .panel{border-radius:24px}
 .primary,.secondary,.icon-button,.interaction{border-radius:999px}
-.mobile-controls button{border-radius:16px}
 .hud-bottom{justify-content:flex-end}
 .station-links{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:1.3rem}
 .panel .station-links a{display:inline-flex;margin:0;padding:.6rem .8rem;border:1px solid #6b896e;border-radius:999px;font-size:.75rem;color:#e2eee0;text-decoration:none}
@@ -138,4 +137,19 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
   @keyframes page-arrive{from{opacity:0;transform:scale(.985)}}
   ::view-transition-old(root){animation:page-leave .3s ease both}
   ::view-transition-new(root){animation:page-arrive .5s cubic-bezier(.22,1,.36,1) both}
+}
+
+/* Touch: a floating stick on the left, looking around everywhere else. */
+@media(pointer:coarse){
+  .joystick-zone{display:block;position:absolute;left:0;bottom:0;width:50%;height:46%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .joystick{position:absolute;left:calc(86px + env(safe-area-inset-left));top:calc(100% - 100px - env(safe-area-inset-bottom));width:116px;height:116px;margin:-58px 0 0 -58px;border:1.5px solid #c1d4b266;border-radius:50%;background:#142a2170;opacity:.75;pointer-events:none;transition:opacity .2s,border-color .2s,box-shadow .2s}
+  .joystick-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#dcebd2;box-shadow:0 3px 12px #0007;transition:transform .16s ease-out}
+  .is-active .joystick{opacity:1;border-color:#c1d4b2b3}
+  .is-active .joystick-knob{transition:none}
+  .is-running .joystick{border-color:#dcebd2;box-shadow:0 0 0 5px #c1d4b238}
+  .touch-hint{display:block;position:absolute;pointer-events:none;padding:.35rem .75rem;border-radius:999px;background:#142a21c7;white-space:nowrap;font-size:.85rem;color:#eaf3e5;transition:opacity .4s}
+  .joystick-zone .touch-hint{left:calc(86px + env(safe-area-inset-left));bottom:calc(168px + env(safe-area-inset-bottom));transform:translateX(-50%)}
+  .look-hint{right:calc(4% + env(safe-area-inset-right));bottom:46%}
+  .joystick-zone.was-used .touch-hint,.look-hint.was-used,.joystick-zone.is-active .touch-hint{opacity:0}
+  .jump-button{right:calc(4% + env(safe-area-inset-right));bottom:calc(6% + env(safe-area-inset-bottom))}
 }

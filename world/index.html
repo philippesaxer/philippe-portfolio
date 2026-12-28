@@ -60,10 +60,8 @@
     <div class="crosshair" aria-hidden="true"></div><button id="interact" class="interaction" type="button" hidden></button>
     <div class="hud-bottom"><span>ESC FÜR MENÜ</span></div>
     <button id="jump" class="jump-button" type="button" aria-label="Springen">Springen</button>
-    <div class="mobile-controls" aria-label="Steuerung"><button type="button" data-move="forward" aria-label="Vorwärts">↑</button>
-      <div><button type="button" data-move="left" aria-label="Links">←</button><button type="button" data-move="back" aria-label="Zurück">↓</button><button type="button" data-move="right" aria-label="Rechts">→</button></div>
-      <small>Zum Umsehen auf dem Bild ziehen</small>
-    </div>
+    <div id="joystick" class="joystick-zone" role="group" aria-label="Bewegen"><div class="joystick"><span class="joystick-knob"></span></div><span class="touch-hint">Bewegen</span></div>
+    <span id="look-hint" class="touch-hint look-hint">Zum Umsehen ziehen</span>
   </div>
   <div id="settings" class="overlay" hidden><div class="panel">
     <h2>Einstellungen</h2><p>Wähle die Darstellung, die zu deinem Gerät passt.</p>
