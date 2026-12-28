@@ -232,7 +232,9 @@ canvas.addEventListener('pointermove',event=>{
   lastTouch={id:event.pointerId,x:event.clientX,y:event.clientY};
 });
 for(const name of ['pointerup','pointercancel'] as const)window.addEventListener(name,event=>{if(lastTouch?.id===event.pointerId)lastTouch=null;});
-$('jump').addEventListener('click',jump);
+// Phones send no click for a second finger, so jumping while walking needs pointerdown.
+$('jump').addEventListener('pointerdown',event=>{event.preventDefault();jump();});
+$('jump').addEventListener('click',event=>{if(event.detail===0)jump();});
 window.addEventListener('keydown',event=>{
   if(state==='seated'){if(['KeyE','Space','Escape'].includes(event.code)){event.preventDefault();standUp();}return;}
   if(state==='station'){
