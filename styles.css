@@ -41,9 +41,7 @@ a {
   color: inherit;
   text-underline-offset: 0.2em;
 }
-button,
-input,
-textarea {
+button {
   font: inherit;
 }
 button {
@@ -210,15 +208,11 @@ h3 {
   gap: clamp(3rem, 8vw, 7rem);
   padding: clamp(5rem, 9vw, 8rem) 0;
 }
-.eyebrow,
 .project-category {
   color: var(--accent);
   font-size: 0.78rem;
   font-weight: 650;
   letter-spacing: 0.04em;
-}
-.eyebrow {
-  margin-bottom: 1.5rem;
 }
 h1 {
   font-size: clamp(3.8rem, 7vw, 6.7rem);
@@ -432,28 +426,6 @@ h1 span {
   margin: auto 0 1.7rem;
   padding-top: 0.6rem;
 }
-.project-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-}
-.project-links a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 42px;
-  padding: 0.6rem 1rem;
-  border: 1px solid rgba(208, 226, 203, 0.25);
-  border-radius: 999px;
-  color: #edf4e9;
-  font-size: 0.78rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-.project-links a:hover {
-  background: rgba(210, 229, 203, 0.1);
-  border-color: rgba(208, 226, 203, 0.5);
-}
 .more-projects {
   display: inline-block;
   margin-top: 1.7rem;
@@ -489,8 +461,7 @@ h1 span {
   height: 100%;
   object-fit: cover;
 }
-.scene-stage,
-.scene-controls {
+.scene-stage {
   display: none;
 }
 
@@ -627,9 +598,7 @@ h1 span {
   border: 0 !important;
 }
 .immersive .access-copy a,
-.immersive .access-copy button,
-.immersive .access-copy input,
-.immersive .access-copy textarea {
+.immersive .access-copy button {
   pointer-events: auto;
 }
 @media (max-width: 1000px) {
@@ -1020,33 +989,10 @@ html.immersive-scrollbar::-webkit-scrollbar {
 .primary-nav .world-menu-list a:focus-visible {
   background: #34533b;
 }
-.scene-world-link {
-  position: fixed;
-  z-index: 25;
-  left: 1.2rem;
-  bottom: 1.2rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid #a0c49d;
-  border-radius: 999px;
-  background: #14291fe8;
-  color: #e9f3e6;
-  text-decoration: none;
-  font-size: 0.8rem;
-  font-weight: 700;
-  box-shadow: 0 6px 22px #0004;
-}
-.scene-world-link:hover {
-  background: #31543a;
-}
 @media (max-width: 600px) {
   .world-menu-list {
     left: 0;
     right: auto;
-  }
-  .scene-world-link {
-    left: 0.75rem;
-    bottom: 0.75rem;
-    font-size: 0.72rem;
   }
 }
 

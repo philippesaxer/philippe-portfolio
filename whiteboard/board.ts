@@ -1,6 +1,6 @@
-import { translateDocument, t } from '../i18n.js';
-translateDocument();
+import { t } from '../i18n.js';
 import * as THREE from 'three';
+import { initSceneScrollbar } from '../scene-scrollbar.js';
 import { createBoardArt } from '../world/src/board-art';
 import {
   markerStorageKey,
@@ -22,11 +22,6 @@ const markerStatus = $('#marker-status');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let refreshBoard = () => {};
 let strokes: MarkerStroke[] = [];
-try {
-  strokes = readMarkerInk();
-} catch {
-  markerStatus.textContent = t('Die gespeicherte Zeichnung konnte nicht geladen werden.');
-}
 function updateMarkerTools() {
   markerUndo.disabled = strokes.length === 0;
   markerClear.disabled = strokes.length === 0;
@@ -41,28 +36,20 @@ function persistInk() {
   updateMarkerTools();
   refreshBoard();
 }
-updateMarkerTools();
-
-addEventListener('storage', (event) => {
-  if (event.key === markerStorageKey) {
-    try {
-      strokes = readMarkerInk();
-      updateMarkerTools();
-      refreshBoard();
-    } catch {
-      markerStatus.textContent = t('Die Zeichnung konnte nicht geladen werden.');
-    }
-  }
-});
-addEventListener('pageshow', () => {
+function loadInk() {
   try {
     strokes = readMarkerInk();
-    updateMarkerTools();
-    refreshBoard();
   } catch {
-    markerStatus.textContent = t('Die Zeichnung konnte nicht geladen werden.');
+    markerStatus.textContent = t('Die gespeicherte Zeichnung konnte nicht geladen werden.');
   }
+  updateMarkerTools();
+  refreshBoard();
+}
+loadInk();
+addEventListener('storage', (event) => {
+  if (event.key === markerStorageKey) loadInk();
 });
+addEventListener('pageshow', loadInk);
 try {
   let invalidate = () => {};
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -212,42 +199,7 @@ try {
     if (drawingId === event.pointerId) finishDrawing();
   });
 
-  const scrollbar = $<HTMLElement>('#scene-scrollbar');
-  const scrollRange = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
-  function updateScrollbar() {
-    const range = scrollRange(),
-      value = range ? THREE.MathUtils.clamp(scrollY / range, 0, 1) : 0;
-    scrollbar.style.setProperty('--scene-progress', value * 100 + '%');
-    scrollbar.setAttribute('aria-valuenow', String(Math.round(value * 100)));
-  }
-  function scrollFromPointer(event: PointerEvent) {
-    const rect = scrollbar.getBoundingClientRect(),
-      value = THREE.MathUtils.clamp((event.clientY - rect.top - 8) / Math.max(1, rect.height - 16), 0, 1);
-    window.scrollTo({ top: value * scrollRange(), behavior: 'instant' });
-  }
-  scrollbar.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    scrollbar.focus({ preventScroll: true });
-    scrollbar.setPointerCapture(event.pointerId);
-    scrollFromPointer(event);
-  });
-  scrollbar.addEventListener('pointermove', (event) => {
-    if (scrollbar.hasPointerCapture(event.pointerId)) scrollFromPointer(event);
-  });
-  scrollbar.addEventListener('keydown', (event) => {
-    const offsets: Record<string, number> = {
-      ArrowUp: -innerHeight / 10,
-      ArrowDown: innerHeight / 10,
-      PageUp: -innerHeight,
-      PageDown: innerHeight,
-    };
-    if (event.key === 'Home') window.scrollTo({ top: 0, behavior: 'instant' });
-    else if (event.key === 'End') window.scrollTo({ top: scrollRange(), behavior: 'instant' });
-    else if (event.key in offsets) window.scrollTo({ top: scrollY + offsets[event.key], behavior: 'instant' });
-    else return;
-    event.preventDefault();
-  });
+  const scrollbar = initSceneScrollbar($('#scene-scrollbar'));
   let target = 0,
     position = 0,
     raf = 0,
@@ -271,7 +223,7 @@ try {
     );
     boardTools.hidden = active !== 4;
     if (active !== 4 && markerMode) setMarkerMode(false);
-    updateScrollbar();
+    scrollbar.update();
     if (!raf) raf = requestAnimationFrame(render);
   }
   function frame(index: number, mobile: boolean) {

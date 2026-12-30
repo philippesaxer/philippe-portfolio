@@ -1,6 +1,7 @@
 import { fitCanvasText, wrapCanvasText } from './canvas-text.js';
-import { t, format, isRTL } from './i18n.js';
+import { t, format } from './i18n.js';
 import * as THREE from 'three';
+import { addBox as box, addMesh, canvasTexture, createCanvas, randomFrom } from './three-helpers.ts';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { addWorkspaceAssets } from './workspace-assets.js';
@@ -11,7 +12,6 @@ gsap.registerPlugin(ScrollTrigger);
 export function initScene({
   skills,
   projects,
-  onSkillSelect,
   onPageChange,
   onStationChange,
   onOpenTextView,
@@ -22,14 +22,11 @@ export function initScene({
   const reduced = matchMedia('(prefers-reduced-motion: reduce)'),
     coarse = matchMedia('(pointer: coarse)');
   let selected = 0,
-    page = 0,
-    highlight = -1,
-    renderDirty = true;
+    page = 0;
   let frame = 0;
   canvas.hidden = false;
   try {
     const invalidate = () => {
-      renderDirty = true;
       if (!frame && !document.hidden && document.body.classList.contains('immersive'))
         frame = requestAnimationFrame(render);
     };
@@ -84,34 +81,13 @@ export function initScene({
       black = mat(0x283431),
       dark = mat(0x35433d),
       metal = mat(0x6c7770, { metalness: 0.65, roughness: 0.38 }),
-      ivory = mat(0xd7d3c3),
       paper = mat(0xe4decd),
       sage = mat(0x8ba491),
       copper = mat(0xbd8860, { metalness: 0.5, roughness: 0.4 });
-    function rounded(parent, w, h, d, r, material, x, y, z) {
-      const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 4, r), material);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      parent.add(mesh);
-      return mesh;
-    }
-    function box(parent, w, h, d, material, x, y, z) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      parent.add(mesh);
-      return mesh;
-    }
-    function cylinder(parent, r1, r2, h, material, x, y, z) {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 32), material);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      parent.add(mesh);
-      return mesh;
-    }
+    const rounded = (parent, w, h, d, r, material, x, y, z) =>
+      addMesh(parent, new RoundedBoxGeometry(w, h, d, 4, r), material, x, y, z);
+    const cylinder = (parent, r1, r2, h, material, x, y, z) =>
+      addMesh(parent, new THREE.CylinderGeometry(r1, r2, h, 32), material, x, y, z);
     function tube(parent, points, radius, material) {
       const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
       const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, radius, 10, false), material);
@@ -120,13 +96,8 @@ export function initScene({
       return mesh;
     }
     function surface(w, h, draw) {
-      const source = document.createElement('canvas');
-      source.width = w;
-      source.height = h;
-      const ctx = source.getContext('2d');
-      const texture = new THREE.CanvasTexture(source);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      const { canvas: source, ctx } = createCanvas(w, h);
+      const texture = canvasTexture(source, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
       const refresh = () => {
         draw(ctx, w, h);
         texture.needsUpdate = true;
@@ -134,6 +105,18 @@ export function initScene({
       };
       refresh();
       return { texture, refresh };
+    }
+    // Sets the largest bold font between `size` and `min` in which the text fits the width.
+    function shrinkFont(c, value, width, size, min, step = 2) {
+      const apply = () => {
+        c.font = `700 ${size}px system-ui`;
+      };
+      apply();
+      while (c.measureText(value).width > width && size > min) {
+        size -= step;
+        apply();
+      }
+      return size;
     }
     function text(c, value, x, y, size, color = '#f1f0e7', weight = '400', font = 'system-ui') {
       value = t(value);
@@ -168,11 +151,7 @@ export function initScene({
     const woodMap = surface(1024, 512, (c, w, h) => {
       c.fillStyle = '#88684c';
       c.fillRect(0, 0, w, h);
-      let seed = 73;
-      const rand = () => {
-        seed = (seed * 16807) % 2147483647;
-        return seed / 2147483647;
-      };
+      const rand = randomFrom(73);
       for (let i = 0; i < 1100; i++) {
         const y = rand() * h;
         c.strokeStyle = `rgba(${rand() > 0.5 ? '40,25,14' : '235,198,147'},${0.015 + rand() * 0.06})`;
@@ -306,7 +285,6 @@ export function initScene({
       text(c, 'SCROLLEN, UM DEN ARBEITSPLATZ ZU ERKUNDEN', 130, 1040, 27, '#f1f0e7', '700');
     });
     const monitor = new THREE.Group();
-    monitor.name = 'monitor';
     room.add(monitor);
     // The base reaches the rear support and rests directly on the desktop.
     rounded(monitor, 1.15, 0.1125, 0.98, 0.04, ink, -0.4, 0.23375, -1.305);
@@ -345,19 +323,13 @@ export function initScene({
     );
     // Printed keycaps and the small hardware display form the skills interface.
     const keyboard = new THREE.Group();
-    keyboard.name = 'keyboard';
     room.add(keyboard);
     rounded(keyboard, 2.45, 0.14, 0.91, 0.07, ink, -0.47, 0.29, 0.48);
     const labels = skills.map((skill) =>
       surface(256, 256, (c) => {
         c.clearRect(0, 0, 256, 256);
         c.textAlign = 'center';
-        let size = 110;
-        c.font = `700 ${size}px system-ui`;
-        while (c.measureText(skill[0]).width > 235 && size > 60) {
-          size -= 2;
-          c.font = `700 ${size}px system-ui`;
-        }
+        const size = shrinkFont(c, skill[0], 235, 110, 60);
         text(c, skill[0], 128, 165, size, '#142c20', '700');
       }),
     );
@@ -365,7 +337,11 @@ export function initScene({
     for (let row = 0; row < 2; row++)
       for (let col = 0; col < 8; col++) {
         const index = row * 8 + col;
-        const km = mat(0xc7c9bc, { emissive: 0x9de9af, emissiveIntensity: 0, roughness: 0.5 });
+        const km = mat(0xc7c9bc, {
+          emissive: 0x9de9af,
+          emissiveIntensity: index === selected ? 0.8 : 0,
+          roughness: 0.5,
+        });
         const x = -1.415 + col * 0.27,
           z = 0.265 + row * 0.41;
         const key = rounded(keyboard, 0.245, 0.095, 0.34, 0.025, km, x, 0.4, z);
@@ -384,12 +360,7 @@ export function initScene({
       c.fillRect(0, 0, w, h);
       text(c, 'TASTE WÄHLEN', 45, 68, 55, '#dfcbaa', '700');
       text(c, skills[selected][0], 45, 250, 110, '#f1f0e7', '700');
-      let titleSize = 65;
-      c.font = `700 ${titleSize}px system-ui`;
-      while (c.measureText(skills[selected][1]).width > 960 && titleSize > 38) {
-        titleSize -= 2;
-        c.font = `700 ${titleSize}px system-ui`;
-      }
+      const titleSize = shrinkFont(c, skills[selected][1], 960, 65, 38);
       text(c, skills[selected][1], 390, 145, titleSize, '#f1f0e7', '700');
       let detailSize = 64;
       while (detailSize > 38) {
@@ -416,20 +387,16 @@ export function initScene({
     skillScreen.rotation.x = -Math.PI / 2;
     skillScreen.position.set(-0.47, 0.277, -0.29);
     room.add(skillScreen);
-    let skillDisplayInitialized = false;
     function selectSkill(index) {
-      if (selected === index && skillDisplayInitialized) return;
+      if (selected === index) return;
       selected = index;
-      skillDisplayInitialized = true;
       keys.forEach((key) => {
         key.material.emissiveIntensity = key.userData.skill === index ? 0.8 : 0;
       });
       skillDisplay.refresh();
-      onSkillSelect(index);
     }
     // A real mouse and a small circuit board.
     const mouse = new THREE.Group();
-    mouse.name = 'mouse';
     room.add(mouse);
     const mouseShell = new THREE.Mesh(
       new THREE.SphereGeometry(0.3, 48, 32),
@@ -486,12 +453,7 @@ export function initScene({
       const project = projects[page];
       if (!project) return;
       text(c, project[1].toUpperCase(), 95, 275, 58, '#31523a', '700');
-      let titleSize = 108;
-      c.font = `700 ${titleSize}px system-ui`;
-      while (c.measureText(project[0]).width > 1380 && titleSize > 68) {
-        titleSize -= 4;
-        c.font = `700 ${titleSize}px system-ui`;
-      }
+      const titleSize = shrinkFont(c, project[0], 1380, 108, 68, 4);
       text(c, project[0], 95, 405, titleSize, '#172d20', '700');
       c.fillStyle = '#9bad9e';
       c.fillRect(95, 455, 1410, 4);
@@ -503,7 +465,6 @@ export function initScene({
       text(c, 'NÄCHSTE  →', 1120, 1335, 55, page < projects.length - 1 ? '#254c32' : '#536b58', '700');
     });
     const notebook = new THREE.Group();
-    notebook.name = 'notebook';
     room.add(notebook);
     rounded(notebook, 1.5, 0.1, 1.34, 0.025, mat(0x526a5a), 2.15, 0.28, 0.98);
     rounded(notebook, 1.42, 0.035, 1.26, 0.015, paper, 2.15, 0.35, 0.98);
@@ -520,19 +481,11 @@ export function initScene({
     box(notebook, 0.09, 0.008, 0.24, mat(0x9e735c), 2.57, 0.325, 1.67);
     function setPage(value) {
       page = THREE.MathUtils.clamp(value, 0, projects.length - 1);
-      highlight = -1;
-      notebookSurface.refresh();
-      onPageChange(page);
-    }
-    function showProject(index) {
-      page = index;
-      highlight = index;
       notebookSurface.refresh();
       onPageChange(page);
     }
     // Sticky notes are mounted on the board behind the desk.
     const board = new THREE.Group();
-    board.name = 'notes';
     room.add(board);
     rounded(board, 2.16, 1.15, 0.08, 0.04, mat(0x5d5848), 2.17, 1.45, -2.04);
     const notes = [
@@ -607,7 +560,6 @@ export function initScene({
       if (!document.hidden) updatePhoneClock();
     });
     const phone = new THREE.Group();
-    phone.name = 'phone';
     room.add(phone);
     rounded(phone, 0.66, 0.09, 1.12, 0.09, ink, -2.18, 0.29, 0.95);
     const phoneScreen = new THREE.Mesh(
@@ -742,65 +694,50 @@ export function initScene({
     function pick(event) {
       pointer.set((event.clientX / innerWidth) * 2 - 1, (-event.clientY / innerHeight) * 2 + 1);
       raycaster.setFromCamera(pointer, camera);
-      const targets =
-        active === 0 ? [screen] : active === 1 ? keys : active === 2 ? [note] : active === 6 ? [phoneScreen] : [];
+      const targets = { 0: [screen], 1: keys, 2: [note], 6: [phoneScreen] }[active] || [];
       return raycaster.intersectObjects(targets)[0];
     }
     const isMonitorButton = (hit) => {
-      if (!hit) return false;
       const y = 1 - hit.uv.y;
       return innerWidth < innerHeight
         ? y > (coarse.matches ? 0.73 : 0.83) && y < 0.97 && hit.uv.x > 0.03 && hit.uv.x < 0.4
         : y > 0.68 && y < 0.76 && hit.uv.x > 0.71 && hit.uv.x < 0.91;
     };
+    // What a click on the object under the pointer would do, or undefined.
+    function actionAt(hit) {
+      if (!hit) return;
+      const { x, y: fromBottom } = hit.uv,
+        y = 1 - fromBottom;
+      if (active === 0 && isMonitorButton(hit)) return onOpenTextView;
+      if (active === 1) return () => selectSkill(hit.object.userData.skill);
+      if (active === 2 && y > 0.9) return () => setPage(page + (x < 0.5 ? -1 : 1));
+      if (active === 2 && y > 0.18 && y < 0.84) return () => onOpenProject(page);
+      if (active === 6 && y > 0.49 && y < 0.65)
+        return () => {
+          window.location.href = 'mailto:philippesaxer8@gmail.com';
+        };
+    }
     canvas.addEventListener('pointermove', (event) => {
       if (event.pointerType !== 'mouse') return;
       const hit = pick(event);
-      canvas.style.cursor =
-        hit &&
-        (active === 0
-          ? isMonitorButton(hit)
-          : active === 2
-            ? 1 - hit.uv.y > 0.9 || (1 - hit.uv.y > 0.18 && 1 - hit.uv.y < 0.84)
-            : true)
-          ? 'pointer'
-          : 'default';
-      if (hit && active === 1) selectSkill(hit.object.userData.skill);
+      const action = actionAt(hit);
+      canvas.style.cursor = action ? 'pointer' : 'default';
+      if (active === 1) action?.();
     });
     let pointerStart = null;
     canvas.addEventListener('pointerdown', (event) => {
       pointerStart = { x: event.clientX, y: event.clientY };
     });
     canvas.addEventListener('pointerup', (event) => {
-      if (!pointerStart || Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 12) {
-        pointerStart = null;
-        return;
-      }
+      const moved = pointerStart
+        ? Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y)
+        : Infinity;
       pointerStart = null;
-      const hit = pick(event);
-      if (!hit) return;
-      if (active === 1) {
-        selectSkill(hit.object.userData.skill);
-        return;
-      }
-      const y = 1 - hit.uv.y;
-      if (active === 0) {
-        if (isMonitorButton(hit)) onOpenTextView();
-        return;
-      }
-      if (active === 2) {
-        if (y > 0.9) setPage(page + (hit.uv.x < 0.5 ? -1 : 1));
-        else if (y > 0.18 && y < 0.84) {
-          onOpenProject(page);
-        }
-        return;
-      }
-      if (active === 6 && y > 0.49 && y < 0.65) window.location.href = 'mailto:philippesaxer8@gmail.com';
+      if (moved <= 12) actionAt(pick(event))?.();
     });
     function render() {
       frame = 0;
-      if (document.hidden || !document.body.classList.contains('immersive') || !renderDirty) return;
-      renderDirty = false;
+      if (document.hidden || !document.body.classList.contains('immersive')) return;
       renderer.render(scene, camera);
     }
     function syncRender() {
@@ -822,12 +759,10 @@ export function initScene({
     document.addEventListener('visibilitychange', syncRender);
     window.addEventListener('scenevisibilitychange', syncRender);
     syncRender();
-    selectSkill(0);
     onPageChange(0);
-    return { available: true, selectSkill, setPage, turnPage: (delta) => setPage(page + delta), showProject };
+    return { turnPage: (delta) => setPage(page + delta) };
   } catch (error) {
     canvas.hidden = true;
-    console.warn('Die 3D-Ansicht ist auf diesem Gerät nicht verfügbar.', error);
-    return { available: false };
+    throw error;
   }
 }

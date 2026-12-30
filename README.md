@@ -13,6 +13,13 @@ npm run preview
 
 Der Build in `dist/` wird über `.github/workflows/deploy.yml` auf GitHub Pages veröffentlicht. `public/CNAME`, `robots.txt` und `sitemap.xml` bleiben im Build erhalten.
 
+## Aufbau
+
+- `main.js` steuert den Wechsel zwischen Leseansicht und 3D-Ansicht (`scene.js`). `project-carousel.js` und `reading-view.js` gehören zur Leseansicht.
+- `beatmanager/` und `whiteboard/` sind eigene Seiten, `world/` ist der begehbare Raum (siehe `world/README.md`).
+- `three-helpers.ts`, `scene-scrollbar.js`, `canvas-text.js` und `i18n.js` werden von mehreren Seiten genutzt.
+- Formatiert wird mit Prettier nach `.prettierrc.json`.
+
 ## Bedienung
 
 In der 3D-Ansicht wählen die Punkte am rechten Rand den Standort; die Linie zeigt den Fortschritt. Die Schaltfläche auf dem Bildschirm öffnet die Leseansicht; für Tastaturbedienung erscheinen die entsprechenden Aktionen beim Fokussieren. Im Projektnotizbuch kann man blättern und einen Eintrag zur eigenen Projekterklärung öffnen. In der Leseansicht wechselt das Projektkarussell automatisch; Punkte und Pfeile steuern es. Es hält beim Darüberfahren, bei Tastaturfokus oder während einer geöffneten Projekterklärung an. Bei reduzierter Bewegung gibt es keinen automatischen Wechsel. Die Leseansicht und der direkte E-Mail-Link bleiben jederzeit verfügbar. Bei fehlendem JavaScript, WebGL oder einem fehlgeschlagenen 3D-Download bleibt die Leseansicht nutzbar. Bei Kontextverlust bitte die Seite neu laden. Reduzierte Bewegung deaktiviert Kamerafahrten.

@@ -11,16 +11,6 @@
   scroll-behavior: smooth;
   font-synthesis: none;
 }
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-}
-a {
-  color: inherit;
-  text-decoration: none;
-}
 button,
 input {
   font: inherit;
@@ -55,130 +45,6 @@ summary:focus-visible {
 }
 .studio-header a {
   pointer-events: auto;
-}
-main {
-  position: relative;
-  z-index: 1;
-  pointer-events: none;
-}
-.stage {
-  height: 100svh;
-  min-height: 480px;
-}
-.scene-nav {
-  --station-size: 44px;
-  --track-padding: calc(3px + var(--station-size)/2);
-  position: fixed;
-  z-index: 20;
-  inset: 0 0 0 auto;
-  width: 44px;
-  padding: 3px 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.scene-scrollbar {
-  position: absolute;
-  top: calc(var(--track-padding) - 8px);
-  bottom: calc(var(--track-padding) - 8px);
-  left: calc(50% - 8px);
-  width: 16px;
-  pointer-events: none;
-}
-.scene-scrollbar:focus-visible {
-  outline-offset: -2px;
-}
-.scene-scrollbar::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 8px;
-  bottom: 8px;
-  width: 4px;
-  transform: translateX(-50%);
-  border-radius: 4px;
-  background: #7b9784;
-  box-shadow: 0 0 0 2px #14251bbf;
-}
-.scene-scrollbar-fill {
-  position: absolute;
-  inset: 8px 0;
-  pointer-events: none;
-}
-.scene-scrollbar-fill::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 4px;
-  height: var(--scene-progress, 0%);
-  transform: translateX(-50%);
-  border-radius: 4px;
-  background: #f1f0e7;
-}
-.scene-scrollbar-thumb-area {
-  position: absolute;
-  inset: 0 0 16px;
-  pointer-events: none;
-}
-.scene-scrollbar-thumb {
-  position: absolute;
-  z-index: 2;
-  top: var(--scene-progress, 0%);
-  left: 50%;
-  width: 16px;
-  height: 16px;
-  transform: translateX(-50%);
-  border: 2px solid #14251b;
-  border-radius: 50%;
-  background: #e3dccb;
-  box-shadow: 0 0 0 2px #14251bbf;
-  pointer-events: auto;
-  cursor: grab;
-  touch-action: none;
-}
-.scene-scrollbar-thumb:active {
-  cursor: grabbing;
-}
-.scene-nav a {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  flex: 0 0 var(--station-size);
-  width: 44px;
-  color: #f1f0e7;
-}
-.scene-nav a::after {
-  content: '';
-  width: 9px;
-  height: 9px;
-  border: 2px solid #f1f0e7;
-  border-radius: 50%;
-  background: #1b3024;
-  box-shadow: 0 0 0 3px #14251bbf;
-}
-.scene-nav a[aria-current]::after {
-  width: 12px;
-  height: 12px;
-  background: #f1f0e7;
-}
-.scene-nav a span {
-  position: absolute;
-  right: calc(100% + 0.2rem);
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 0.35rem 0.6rem;
-  background: #14251b;
-  color: #f1f0e7;
-  font-size: 0.875rem;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-}
-.scene-nav a:hover span,
-.scene-nav a:focus-visible span {
-  opacity: 1;
 }
 .sr-only {
   position: absolute;
@@ -250,9 +116,6 @@ main {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    scroll-behavior: auto;
-  }
   *,
   *::before,
   *::after {

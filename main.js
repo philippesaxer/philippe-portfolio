@@ -1,5 +1,8 @@
 import { translateDocument, t, format } from './i18n.js';
-translateDocument();
+import { initSceneScrollbar } from './scene-scrollbar.js';
+import './project-carousel.js';
+import './reading-view.js';
+
 // The semantic project cards are the shared source for the reading and 3D views.
 const projects = [...document.querySelectorAll('.project-card')].map((card) => [
   card.querySelector('h3').textContent,
@@ -8,180 +11,6 @@ const projects = [...document.querySelectorAll('.project-card')].map((card) => [
   card.querySelector('details')?.id || '',
   [...card.querySelectorAll('.badges span')].map((tag) => tag.textContent),
 ]);
-// All cards stay in the document. Without JavaScript they remain a simple grid.
-const projectGrid = document.querySelector('#project-controls');
-const projectCards = [...projectGrid.querySelectorAll('.project-card')];
-const carouselNavigation = document.querySelector('#project-carousel-navigation');
-const carouselDots = document.querySelector('#project-carousel-dots');
-const carouselPrevious = document.querySelector('#project-carousel-prev');
-const carouselNext = document.querySelector('#project-carousel-next');
-const carouselStatus = document.querySelector('#project-carousel-status');
-const carouselArea = document.querySelector('#projekte .access-copy');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let currentProject = 0;
-let automatic = !reducedMotion.matches;
-let carouselVisible = false;
-let carouselHovered = false;
-let carouselFocused = false;
-let carouselInteracting = false;
-let rotationTimer, scrollTimer;
-const dots = projectCards.map((card, index) => {
-  const dot = document.createElement('button');
-  dot.type = 'button';
-  dot.setAttribute(
-    'aria-label',
-    format('Projekt {0} von {1}: {2}', index + 1, projectCards.length, card.querySelector('h3').textContent),
-  );
-  dot.setAttribute('aria-controls', 'project-controls');
-  dot.addEventListener('click', () => goToProject(index));
-  carouselDots.append(dot);
-  return dot;
-});
-projectGrid.classList.add('carousel-enabled');
-projectGrid.setAttribute('aria-roledescription', t('Karussell'));
-carouselNavigation.hidden = false;
-function syncCarouselControls() {
-  carouselStatus.textContent = `${currentProject + 1} / ${projectCards.length}`;
-  carouselPrevious.disabled = currentProject === 0;
-  carouselNext.disabled = currentProject === projectCards.length - 1;
-  dots.forEach((dot, index) => {
-    if (index === currentProject) dot.setAttribute('aria-current', 'true');
-    else dot.removeAttribute('aria-current');
-  });
-}
-function closeOtherProjectDetails(selectedIndex) {
-  projectCards.forEach((card, index) => {
-    if (index !== selectedIndex)
-      card.querySelectorAll('details[open]').forEach((detail) => {
-        detail.open = false;
-      });
-  });
-}
-function updateCarousel() {
-  if (document.body.classList.contains('immersive') || !projectGrid.clientWidth) return;
-  const bounds = projectGrid.getBoundingClientRect();
-  const center = bounds.left + bounds.width / 2;
-  currentProject = projectCards.reduce(
-    (best, card, index) => {
-      const rect = card.getBoundingClientRect();
-      return Math.abs(rect.left + rect.width / 2 - center) < best.distance
-        ? { index, distance: Math.abs(rect.left + rect.width / 2 - center) }
-        : best;
-    },
-    { index: 0, distance: Infinity },
-  ).index;
-  closeOtherProjectDetails(currentProject);
-  syncCarouselControls();
-}
-function scheduleRotation() {
-  clearTimeout(rotationTimer);
-  if (
-    !automatic ||
-    !carouselVisible ||
-    carouselHovered ||
-    carouselFocused ||
-    carouselInteracting ||
-    document.hidden ||
-    document.body.classList.contains('immersive') ||
-    projectCards[currentProject].querySelector('details[open]')
-  )
-    return;
-  rotationTimer = setTimeout(() => goToProject((currentProject + 1) % projectCards.length), 6000);
-}
-function goToProject(index, instant = false) {
-  if (index < 0 || index >= projectCards.length) return;
-  closeOtherProjectDetails(index);
-  const bounds = projectGrid.getBoundingClientRect();
-  const card = projectCards[index].getBoundingClientRect();
-  const offset = card.left + card.width / 2 - (bounds.left + bounds.width / 2);
-  currentProject = index;
-  syncCarouselControls();
-  if (Math.abs(offset) > 2)
-    projectGrid.scrollBy({ left: offset, behavior: instant || reducedMotion.matches ? 'instant' : 'smooth' });
-  scheduleRotation();
-}
-function updateCarouselFocus() {
-  const active = document.activeElement;
-  carouselFocused =
-    (projectGrid.contains(active) || carouselNavigation.contains(active)) && active.matches(':focus-visible');
-  scheduleRotation();
-}
-function onCarouselFocus(event) {
-  updateCarouselFocus();
-  const card = event.target.closest('.project-card');
-  if (card) goToProject(projectCards.indexOf(card), true);
-}
-projectGrid.addEventListener('focusin', onCarouselFocus);
-carouselNavigation.addEventListener('focusin', onCarouselFocus);
-projectGrid.addEventListener('focusout', () => queueMicrotask(updateCarouselFocus));
-carouselNavigation.addEventListener('focusout', () => queueMicrotask(updateCarouselFocus));
-projectGrid.addEventListener('pointerdown', () => {
-  carouselInteracting = true;
-  scheduleRotation();
-});
-window.addEventListener('pointerup', () => {
-  if (carouselInteracting) {
-    carouselInteracting = false;
-    scheduleRotation();
-  }
-});
-window.addEventListener('pointercancel', () => {
-  if (carouselInteracting) {
-    carouselInteracting = false;
-    scheduleRotation();
-  }
-});
-projectGrid.addEventListener('toggle', scheduleRotation, true);
-projectGrid.addEventListener('keydown', (event) => {
-  if (event.target !== projectGrid || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-  event.preventDefault();
-  goToProject(currentProject + (event.key === 'ArrowRight' ? 1 : -1));
-});
-projectGrid.addEventListener(
-  'scroll',
-  () => {
-    clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(() => {
-      updateCarousel();
-      scheduleRotation();
-    }, 100);
-  },
-  { passive: true },
-);
-carouselPrevious.addEventListener('click', () => goToProject(currentProject - 1));
-carouselNext.addEventListener('click', () => goToProject(currentProject + 1));
-carouselArea.addEventListener('pointerenter', (event) => {
-  if (event.pointerType === 'mouse') {
-    carouselHovered = true;
-    scheduleRotation();
-  }
-});
-carouselArea.addEventListener('pointerleave', (event) => {
-  if (event.pointerType === 'mouse') {
-    carouselHovered = false;
-    scheduleRotation();
-  }
-});
-if ('IntersectionObserver' in window) {
-  new IntersectionObserver(
-    (entries) => {
-      carouselVisible = entries[0].isIntersecting;
-      scheduleRotation();
-    },
-    { threshold: 0.15 },
-  ).observe(projectGrid);
-} else carouselVisible = true;
-document.addEventListener('visibilitychange', scheduleRotation);
-window.addEventListener('scenevisibilitychange', scheduleRotation);
-window.addEventListener('resize', () => {
-  updateCarousel();
-  scheduleRotation();
-});
-reducedMotion.addEventListener('change', (event) => {
-  automatic = !event.matches;
-  scheduleRotation();
-});
-syncCarouselControls();
 // The detailed page is the shared source for the reading view and 3D keyboard.
 async function loadSkills() {
   const response = await fetch('/kenntnisse.html');
@@ -202,8 +31,9 @@ const toggle = document.querySelector('#view-toggle');
 const navigation = document.querySelector('#scene-navigation');
 const stationButtons = [...navigation.querySelectorAll('[data-station]')];
 const stationSections = stationButtons.map((button) => document.getElementById(button.dataset.station));
-const sceneScrollbar = document.querySelector('#scene-scrollbar');
+const sceneScrollbar = initSceneScrollbar(document.querySelector('#scene-scrollbar'));
 const sceneAccess = document.querySelector('#scene-access');
+const isImmersive = () => document.body.classList.contains('immersive');
 let currentStation = 'start';
 const status = document.querySelector('#scene-status');
 const copies = [...document.querySelectorAll('.access-copy')];
@@ -222,7 +52,7 @@ function pageChanged(page) {
   const next = document.querySelector('#scene-next');
   previous.disabled = page === 0;
   next.disabled = page >= count - 1;
-  if (document.body.classList.contains('immersive')) {
+  if (isImmersive()) {
     if (document.activeElement === next && next.disabled) previous.focus({ preventScroll: true });
     else if (document.activeElement === previous && previous.disabled) next.focus({ preventScroll: true });
   }
@@ -270,7 +100,6 @@ async function showScene({ automatic = false } = {}) {
       world = initScene({
         skills,
         projects,
-        onSkillSelect: () => {},
         onPageChange: pageChanged,
         onStationChange: stationChanged,
         onOpenTextView: () => showReading('#start', true),
@@ -283,7 +112,6 @@ async function showScene({ automatic = false } = {}) {
           toggle.disabled = true;
         },
       });
-      if (!world.available) throw new Error('WebGL unavailable');
       status.textContent = '';
     } catch (error) {
       console.warn('3D-Ansicht konnte nicht geladen werden:', error);
@@ -312,16 +140,10 @@ async function showScene({ automatic = false } = {}) {
   updateSceneScrollbar();
   if (!automatic) stationButtons[0].focus({ preventScroll: true });
 }
-function sceneScrollRange() {
-  const scroller = document.scrollingElement || document.documentElement;
-  return Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-}
 function updateSceneScrollbar() {
-  if (!document.body.classList.contains('immersive')) return;
-  const range = sceneScrollRange();
-  const progress = range ? Math.max(0, Math.min(1, window.scrollY / range)) : 0;
-  sceneScrollbar.style.setProperty('--scene-progress', (progress * 100).toFixed(2) + '%');
-  sceneScrollbar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+  if (!isImmersive()) return;
+  sceneScrollbar.update();
+  const range = sceneScrollbar.range();
   let reachedStation = 0;
   stationSections.forEach((section, index) => {
     if (section.getBoundingClientRect().top <= 1) reachedStation = index;
@@ -332,35 +154,6 @@ function updateSceneScrollbar() {
     else button.removeAttribute('aria-current');
   });
 }
-function scrollSceneFromPointer(event) {
-  const rect = sceneScrollbar.getBoundingClientRect();
-  const progress = Math.max(0, Math.min(1, (event.clientY - rect.top - 8) / Math.max(1, rect.height - 16)));
-  window.scrollTo({ top: progress * sceneScrollRange(), behavior: 'instant' });
-}
-sceneScrollbar.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0) return;
-  event.preventDefault();
-  sceneScrollbar.focus({ preventScroll: true });
-  sceneScrollbar.setPointerCapture(event.pointerId);
-  scrollSceneFromPointer(event);
-});
-sceneScrollbar.addEventListener('pointermove', (event) => {
-  if (sceneScrollbar.hasPointerCapture(event.pointerId)) scrollSceneFromPointer(event);
-});
-sceneScrollbar.addEventListener('keydown', (event) => {
-  const range = sceneScrollRange();
-  const offsets = {
-    ArrowUp: -window.innerHeight / 10,
-    ArrowDown: window.innerHeight / 10,
-    PageUp: -window.innerHeight,
-    PageDown: window.innerHeight,
-  };
-  if (event.key === 'Home') window.scrollTo({ top: 0, behavior: 'instant' });
-  else if (event.key === 'End') window.scrollTo({ top: range, behavior: 'instant' });
-  else if (event.key in offsets) window.scrollTo({ top: window.scrollY + offsets[event.key], behavior: 'instant' });
-  else return;
-  event.preventDefault();
-});
 window.addEventListener('scroll', updateSceneScrollbar, { passive: true });
 window.addEventListener('resize', updateSceneScrollbar);
 toggle.addEventListener('click', () => showScene());
@@ -381,7 +174,7 @@ document
 document.querySelector('#scene-previous').addEventListener('click', () => world?.turnPage(-1));
 document.querySelector('#scene-next').addEventListener('click', () => world?.turnPage(1));
 document.querySelector('.skip-link').addEventListener('click', (event) => {
-  if (document.body.classList.contains('immersive')) {
+  if (isImmersive()) {
     event.preventDefault();
     showReading('#start', true);
   }
@@ -396,115 +189,8 @@ document.querySelector('.copy-email').addEventListener('click', async () => {
   }
 });
 
-// Deep links keep their reading-view destination; the normal entry opens in 3D.
-if (location.hash.startsWith('#projekt-')) {
-  const destination = document.getElementById(location.hash.slice(1));
-  const card = destination?.closest('.project-card');
-  if (destination instanceof HTMLDetailsElement && card) {
-    destination.open = true;
-    goToProject(projectCards.indexOf(card), true);
-    requestAnimationFrame(() => destination.scrollIntoView({ behavior: 'instant', block: 'start' }));
-  }
-}
+// Links to a section keep their place in the reading view; the normal entry opens in 3D.
 if (!location.hash) showScene({ automatic: true });
-
-// The 3D world menu closes with Escape or a click anywhere else.
-const worldMenu = document.querySelector('.world-menu');
-document.addEventListener('pointerdown', (event) => {
-  if (!worldMenu.contains(event.target)) worldMenu.open = false;
-});
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || !worldMenu.open) return;
-  const inside = worldMenu.contains(document.activeElement);
-  worldMenu.open = false;
-  if (inside) worldMenu.querySelector('summary').focus();
-});
-worldMenu.addEventListener('focusout', (event) => {
-  if (event.relatedTarget && !worldMenu.contains(event.relatedTarget)) worldMenu.open = false;
-});
-
-// Mark the section being read in the main navigation.
-const sectionLinks = [...document.querySelectorAll('.primary-nav > a[href^="#"]')];
-const readSections = sectionLinks.map((link) => document.querySelector(link.hash));
-let markQueued = false;
-function markCurrentSection() {
-  markQueued = false;
-  if (document.body.classList.contains('immersive')) return;
-  const line = window.innerHeight * 0.4;
-  let current = -1;
-  readSections.forEach((section, index) => {
-    if (section.getBoundingClientRect().top <= line) current = index;
-  });
-  if (window.scrollY > 0 && window.scrollY >= sceneScrollRange() - 2) current = readSections.length - 1;
-  sectionLinks.forEach((link, index) => {
-    if (index === current) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
-  });
-}
-function queueMark() {
-  if (!markQueued) {
-    markQueued = true;
-    requestAnimationFrame(markCurrentSection);
-  }
-}
-window.addEventListener('scroll', queueMark, { passive: true });
-window.addEventListener('resize', queueMark);
-queueMark();
-
-// Reading view: content rises softly into place the first time it is reached.
-if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const groups = [
-    '.section-heading',
-    '.about-block > :first-child',
-    '.about-copy > *',
-    '.skills-overview > *',
-    '.project-grid',
-    '.contact-info',
-    '.contact-more',
-  ];
-  const items = groups.flatMap((selector) => [...document.querySelectorAll(selector)]);
-  const show = (item, delay = 0) => {
-    observer.unobserve(item);
-    item.style.setProperty('--reveal-delay', delay + 'ms');
-    item.classList.add('is-in');
-    // Hand the element back to its normal styles once it has arrived.
-    setTimeout(() => {
-      item.classList.remove('reveal', 'is-in');
-      item.style.removeProperty('--reveal-delay');
-    }, 1100 + delay);
-  };
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (document.body.classList.contains('immersive')) return;
-      let order = 0;
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) show(entry.target, order++ * 90);
-        else if (entry.boundingClientRect.bottom < 0) show(entry.target);
-      });
-    },
-    { rootMargin: '0px 0px -8% 0px' },
-  );
-  items.forEach((item) => {
-    item.classList.add('reveal');
-    observer.observe(item);
-  });
-  // Leaving the 3D view starts the observation again; focus and deep links never wait for it.
-  window.addEventListener('scenevisibilitychange', () => {
-    items
-      .filter((item) => item.classList.contains('reveal'))
-      .forEach((item) => {
-        observer.unobserve(item);
-        observer.observe(item);
-      });
-  });
-  document.addEventListener('focusin', (event) => {
-    const item = event.target.closest?.('.reveal');
-    if (item) show(item);
-  });
-  const linked =
-    location.hash.startsWith('#projekt-') && document.getElementById(location.hash.slice(1))?.closest('.reveal');
-  if (linked) linked.classList.remove('reveal');
-}
 
 // The return link is only present when arriving from the 3D world.
 if (new URLSearchParams(location.search).get('mode') === 'game') {

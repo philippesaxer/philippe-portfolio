@@ -19,12 +19,17 @@ Die Beat-Station unter /beatmanager/ zeigt hinter dem Studio dieselben Akustikpa
 
 ## Beats und Projekte
 
-Audiodateien in public/beats ablegen und in world/src/data.ts in beats mit URL /beats/dateiname eintragen. In der Beat-Station können Dateien auch lokal getestet werden; sie werden nicht hochgeladen.
+Audiodateien in public/beats ablegen und in world/src/data.ts in beats mit URL /beats/dateiname eintragen.
 
 Die öffentlich sichtbaren laufenden Projekte stehen in world/src/projects.ts. Zusätzliche Notizen auf dem Board bleiben nur im jeweiligen Browser und werden nicht veröffentlicht.
 
-## Eigene 3D-Modelle
+## Aufbau des Codes
 
-In world/src/assets.ts können für room und desk GLB- oder glTF-Dateien konfiguriert werden, z. B. /models/desk.glb. Die Dateien gehören unter public/models/. Die eingebauten Objekte bleiben als Fallback erhalten, falls kein Modell angegeben ist oder das Laden fehlschlägt. Modelle werden anhand ihrer Abmessungen eingepasst und mit der Unterkante auf dem Boden ausgerichtet; bei Bedarf müssen Ausrichtung und Masse der Quelldatei angepasst werden. Die Decoder unter public/decoders unterstützen Draco-komprimierte Geometrie und KTX2-Texturen. Der Test mit einem einfachen glTF-Modell deckt das Laden und den Fallback ab; eigene komprimierte Modelle müssen zusätzlich geprüft werden.
+- `main.ts` verbindet alles: Ankunft, Menü, Blick, Tasten, Stationen und die Bildschleife.
+- `walker.ts` (Laufen, Springen), `collision.ts` (Hindernisse), `joystick.ts`, `tutorial.ts`, `sounds.ts` und `storage.ts` erledigen je eine Aufgabe.
+- `room.ts` baut den Raum aus den einzelnen Bereichen zusammen: `football*.ts`, `music-studio.ts`, `project-board.ts`, `atmosphere.ts`, `decor.ts`, `furnishings.ts`, `seating.ts`, `life.ts`, `lamps.ts`, `desk-screen.ts`, `daylight.ts` und `landscape.ts`.
+- `three-helpers.ts` im Hauptordner enthält die Bausteine, die alle 3D-Seiten teilen (Quader, Texturen, Modelle einpassen).
+
+Neue Möbel brauchen einen Eintrag in `collision.ts`, sonst kann man hindurchgehen.
 
 Der KI-Assistent und eigene Beats sind noch nicht umgesetzt.

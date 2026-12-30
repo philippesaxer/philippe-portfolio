@@ -8,7 +8,7 @@ const gravity = 14.4,
   walkSpeed = 2.7,
   sprintSpeed = 4.4;
 
-export interface WalkInput {
+interface WalkInput {
   forward: number;
   side: number;
   running: boolean;

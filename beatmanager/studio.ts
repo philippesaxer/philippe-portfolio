@@ -1,6 +1,6 @@
-import { translateDocument, t, format } from '../i18n.js';
-translateDocument();
+import { t, format } from '../i18n.js';
 import * as THREE from 'three';
+import { initSceneScrollbar } from '../scene-scrollbar.js';
 import { beats } from '../world/src/data';
 import { createMusicStudio, type StudioAction } from '../world/src/music-studio';
 import { pianoNotes, drumPads, noteName } from '../world/src/midi';
@@ -350,45 +350,10 @@ try {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) releaseAll();
   });
-  const scrollbar = $('scene-scrollbar');
-  const scrollRange = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
-  function updateScrollbar() {
-    const range = scrollRange(),
-      value = range ? THREE.MathUtils.clamp(scrollY / range, 0, 1) : 0;
-    scrollbar.style.setProperty('--scene-progress', value * 100 + '%');
-    scrollbar.setAttribute('aria-valuenow', String(Math.round(value * 100)));
-  }
-  function scrollFromPointer(event: PointerEvent) {
-    const rect = scrollbar.getBoundingClientRect(),
-      value = THREE.MathUtils.clamp((event.clientY - rect.top - 8) / Math.max(1, rect.height - 16), 0, 1);
-    window.scrollTo({ top: value * scrollRange(), behavior: 'instant' });
-  }
-  scrollbar.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    scrollbar.focus({ preventScroll: true });
-    scrollbar.setPointerCapture(event.pointerId);
-    scrollFromPointer(event);
-  });
-  scrollbar.addEventListener('pointermove', (event) => {
-    if (scrollbar.hasPointerCapture(event.pointerId)) scrollFromPointer(event);
-  });
-  scrollbar.addEventListener('keydown', (event) => {
-    const offsets: Record<string, number> = {
-      ArrowUp: -innerHeight / 10,
-      ArrowDown: innerHeight / 10,
-      PageUp: -innerHeight,
-      PageDown: innerHeight,
-    };
-    if (event.key === 'Home') window.scrollTo({ top: 0, behavior: 'instant' });
-    else if (event.key === 'End') window.scrollTo({ top: scrollRange(), behavior: 'instant' });
-    else if (event.key in offsets) window.scrollTo({ top: scrollY + offsets[event.key], behavior: 'instant' });
-    else return;
-    event.preventDefault();
-  });
-  window.addEventListener('scroll', updateScrollbar, { passive: true });
-  window.addEventListener('resize', updateScrollbar);
-  updateScrollbar();
+  const scrollbar = initSceneScrollbar($('scene-scrollbar'));
+  window.addEventListener('scroll', scrollbar.update, { passive: true });
+  window.addEventListener('resize', scrollbar.update);
+  scrollbar.update();
   function resize() {
     camera.aspect = innerWidth / innerHeight;
     camera.fov = camera.aspect < 1 ? 48 : 38;

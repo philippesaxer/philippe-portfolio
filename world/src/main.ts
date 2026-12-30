@@ -1,5 +1,4 @@
-import { translateDocument, t } from '../../i18n.js';
-translateDocument();
+import { t } from '../../i18n.js';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { Room } from './room';
