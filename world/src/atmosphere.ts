@@ -220,13 +220,12 @@ export class InteractionMarkers {
       this.items.set(id, { mesh, material, label: sprite, labelMaterial, baseScale: sprite.scale.clone(), glow: 0 });
     }
   }
-  update(dt: number, time: number, nearest: StationId | null, visible: boolean, animate: boolean) {
+  update(dt: number, time: number, nearest: StationId | null, animate: boolean) {
     let index = 0;
     for (const [id, item] of this.items) {
       const [, y] = markers[id]!.position;
       item.glow = THREE.MathUtils.damp(item.glow, id === nearest ? 1 : 0, 8, dt);
       const bob = animate ? Math.sin(time * 1.8 + index) * 0.035 : 0;
-      item.mesh.visible = item.label.visible = visible;
       item.mesh.position.y = y + bob;
       item.label.position.y = y + 0.24 + bob;
       if (animate) item.mesh.rotation.y = time * 0.9 + index;

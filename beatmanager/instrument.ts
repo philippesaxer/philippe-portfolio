@@ -1,3 +1,5 @@
+import { createNoise } from '../world/src/sounds';
+
 // Small synthesizer: no sample downloads and no autoplay. It starts only on user input.
 export class StudioInstrument {
   private output: GainNode;
@@ -13,9 +15,7 @@ export class StudioInstrument {
     limiter.release.value = 0.18;
     this.output.connect(limiter);
     limiter.connect(context.destination);
-    this.noise = context.createBuffer(1, Math.ceil(context.sampleRate * 0.6), context.sampleRate);
-    const data = this.noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    this.noise = createNoise(context, 0.6);
   }
   setVolume(value: number) {
     this.output.gain.value = Math.max(0, Math.min(1, value)) * 0.8;

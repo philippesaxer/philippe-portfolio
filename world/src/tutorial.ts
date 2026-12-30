@@ -1,4 +1,5 @@
 import { t } from '../../i18n.js';
+import { readSetting, saveSetting } from './storage';
 
 const storageKey = 'world-touch-tutorial';
 const steps = [
@@ -27,12 +28,7 @@ export class TouchTutorial {
     this.skip.addEventListener('click', () => this.finish());
   }
   startOnFirstVisit() {
-    try {
-      if (localStorage.getItem(storageKey)) return;
-    } catch {
-      /* Storage is optional. */
-    }
-    this.start();
+    if (!readSetting(storageKey)) this.start();
   }
   start() {
     this.show(0);
@@ -56,11 +52,7 @@ export class TouchTutorial {
     this.step = -1;
     this.card.hidden = true;
     delete this.hud.dataset.step;
-    try {
-      localStorage.setItem(storageKey, '1');
-    } catch {
-      /* Storage is optional. */
-    }
+    saveSetting(storageKey, '1');
   }
   update(dt: number, x: number, z: number, yaw: number, jumping: boolean, prompt: boolean) {
     if (this.step < 0) return;

@@ -1,63 +1,44 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
 
-function redirectWorld(req, res, next) {
+const pages = {
+  main: 'index.html',
+  kenntnisse: 'kenntnisse.html',
+  datenschutz: 'datenschutz.html',
+  world: 'world/index.html',
+  beatmanager: 'beatmanager/index.html',
+  whiteboard: 'whiteboard/index.html',
+  // Old addresses that forward to the pages above or to the game.
+  football: 'world/football/index.html',
+  beats: 'world/beats/index.html',
+  projects: 'world/projects/index.html',
+  fussball: 'fussball/index.html',
+};
+const folders = Object.values(pages)
+  .filter((page) => page.includes('/'))
+  .map((page) => '/' + page.replace('/index.html', ''));
+
+// GitHub Pages adds the missing slash to folder addresses; the local servers do the same here.
+function addTrailingSlash(req, res, next) {
   const path = req.url?.split('?')[0];
-  if (
-    !path ||
-    ![
-      '/world',
-      '/fussball',
-      '/beatmanager',
-      '/whiteboard',
-      '/world/football',
-      '/world/beats',
-      '/world/projects',
-    ].includes(path)
-  )
-    return next();
+  if (!folders.includes(path)) return next();
   res.writeHead(308, { Location: path + '/' + req.url.slice(path.length) });
   res.end();
 }
+
 export default defineConfig({
   plugins: [
     {
-      name: 'world-station-pages',
-      transformIndexHtml: {
-        order: 'pre',
-        handler(html, context) {
-          const filename = context.filename.replaceAll(String.fromCharCode(92), '/');
-          if (['/world/beats/index.html', '/world/projects/index.html'].some((path) => filename.endsWith(path)))
-            return readFileSync(fileURLToPath(new URL('./world/index.html', import.meta.url)), 'utf8');
-          return html;
-        },
-      },
-    },
-    {
-      name: 'world-directory-redirect',
-      configureServer(server) {
-        server.middlewares.use(redirectWorld);
-      },
-      configurePreviewServer(server) {
-        server.middlewares.use(redirectWorld);
-      },
+      name: 'trailing-slash',
+      configureServer: (server) => void server.middlewares.use(addTrailingSlash),
+      configurePreviewServer: (server) => void server.middlewares.use(addTrailingSlash),
     },
   ],
   build: {
     rollupOptions: {
-      input: {
-        main: fileURLToPath(new URL('./index.html', import.meta.url)),
-        kenntnisse: fileURLToPath(new URL('./kenntnisse.html', import.meta.url)),
-        datenschutz: fileURLToPath(new URL('./datenschutz.html', import.meta.url)),
-        world: fileURLToPath(new URL('./world/index.html', import.meta.url)),
-        football: fileURLToPath(new URL('./world/football/index.html', import.meta.url)),
-        beats: fileURLToPath(new URL('./world/beats/index.html', import.meta.url)),
-        projects: fileURLToPath(new URL('./world/projects/index.html', import.meta.url)),
-        fussball: fileURLToPath(new URL('./fussball/index.html', import.meta.url)),
-        beatmanager: fileURLToPath(new URL('./beatmanager/index.html', import.meta.url)),
-        whiteboard: fileURLToPath(new URL('./whiteboard/index.html', import.meta.url)),
-      },
+      input: Object.fromEntries(
+        Object.entries(pages).map(([name, page]) => [name, fileURLToPath(new URL(page, import.meta.url))]),
+      ),
     },
   },
 });

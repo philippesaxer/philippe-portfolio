@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/world/style.css">
 </head>
 <body data-i18n-entry="world">
+  <svg hidden><symbol id="finger" viewBox="0 0 24 24"><path d="M9 11.5V4.5a1.5 1.5 0 0 1 3 0V10.5M12 9.3a1.5 1.5 0 0 1 3 0v1.5M15 10.2a1.5 1.5 0 0 1 3 0v1.3M18 11.2a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.8a6 6 0 0 1-4.6-2.1L4.4 15.3a1.6 1.6 0 0 1 2.4-2.1L9 15.2V11"/></symbol></svg>
   <canvas id="world" aria-label="Interaktiver 3D-Raum" aria-describedby="world-description"></canvas>
   <p id="world-description" class="screenreader-status">Ein offener Fussballspind mit Trikot, Schuhen und Ball sowie drei Fotos zeigen Philippes Hobby: Fussball beim FC Brugg. Ein Poster zeigt, dass Philippe Saxer Goofy Ahh Penalties mit Florian Halter entwickelt hat. Am Spind kannst du das Spiel öffnen.</p>
   <div id="intro" class="intro" data-mode="journey">
@@ -27,7 +28,6 @@
   <script>
     (() => {
       const intro = document.getElementById('intro');
-      const part = location.pathname.split('/').filter(Boolean).pop();
       const params = new URLSearchParams(location.search);
       let returning = params.get('return') === '1';
       try {
@@ -36,8 +36,7 @@
       } catch { /* The explicit return link still works when storage is unavailable. */ }
       window.__worldReturning = returning;
       if (returning) intro.hidden = true;
-      if (['football','fussball','beats','beatmanager','projects','whiteboard'].includes(part) ||
-          new URLSearchParams(location.search).get('spawn') === 'desk' ||
+      if (params.get('spawn') === 'desk' ||
           matchMedia('(prefers-reduced-motion: reduce)').matches) intro.dataset.mode = 'loading';
       document.getElementById('skip').addEventListener('click', () => {
         window.__worldIntroSkip = true;
@@ -59,9 +58,9 @@
     <div class="hud-top"><button id="settings-open" class="icon-button" type="button" aria-label="Einstellungen öffnen">☰</button></div>
     <div class="crosshair" aria-hidden="true"></div><button id="interact" class="interaction" type="button" hidden></button>
     <div class="hud-bottom"><span>ESC FÜR MENÜ</span></div>
-    <button id="jump" class="jump-button" type="button" aria-label="Springen"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6.5 9.5 12 4l5.5 5.5M6 20.5h12"/></svg><svg class="finger" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5V4.5a1.5 1.5 0 0 1 3 0V10.5M12 9.3a1.5 1.5 0 0 1 3 0v1.5M15 10.2a1.5 1.5 0 0 1 3 0v1.3M18 11.2a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.8a6 6 0 0 1-4.6-2.1L4.4 15.3a1.6 1.6 0 0 1 2.4-2.1L9 15.2V11"/></svg></button>
-    <div id="joystick" class="joystick-zone" role="group" aria-label="Bewegen"><div class="joystick"><span class="joystick-knob"><svg class="finger" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5V4.5a1.5 1.5 0 0 1 3 0V10.5M12 9.3a1.5 1.5 0 0 1 3 0v1.5M15 10.2a1.5 1.5 0 0 1 3 0v1.3M18 11.2a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.8a6 6 0 0 1-4.6-2.1L4.4 15.3a1.6 1.6 0 0 1 2.4-2.1L9 15.2V11"/></svg></span></div></div>
-    <div class="swipe-demo" aria-hidden="true"><span class="swipe-track"></span><svg class="finger" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5V4.5a1.5 1.5 0 0 1 3 0V10.5M12 9.3a1.5 1.5 0 0 1 3 0v1.5M15 10.2a1.5 1.5 0 0 1 3 0v1.3M18 11.2a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.8a6 6 0 0 1-4.6-2.1L4.4 15.3a1.6 1.6 0 0 1 2.4-2.1L9 15.2V11"/></svg></div>
+    <button id="jump" class="jump-button" type="button" aria-label="Springen"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6.5 9.5 12 4l5.5 5.5M6 20.5h12"/></svg><svg class="finger" aria-hidden="true"><use href="#finger"/></svg></button>
+    <div id="joystick" class="joystick-zone" role="group" aria-label="Bewegen"><div class="joystick"><span class="joystick-knob"><svg class="finger" aria-hidden="true"><use href="#finger"/></svg></span></div></div>
+    <div class="swipe-demo" aria-hidden="true"><span class="swipe-track"></span><svg class="finger" aria-hidden="true"><use href="#finger"/></svg></div>
     <div id="tutorial" class="tutorial" hidden><p id="tutorial-text" aria-live="polite"></p>
       <div class="tutorial-foot"><span class="tutorial-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><button id="tutorial-skip" type="button">Überspringen</button></div>
     </div>
@@ -75,18 +74,7 @@
       <a href="/">Zum Portfolio</a><a href="/beatmanager/">Beat-Station</a><a href="/whiteboard/">Projektboard</a>
     </nav>
   </div></div>
-  <audio id="beat-audio"></audio>
-  <input id="beat-upload" type="file" accept="audio/*" hidden>
-  <input id="project-input" class="station-text-input" type="text" maxlength="60" tabindex="-1" autocomplete="off" aria-label="Lokale Projektnotiz eingeben und mit Enter speichern">
   <div id="sofa-ui" class="sofa-ui" hidden><span>Auf der Couch</span><button id="sofa-stand" type="button">Aufstehen</button><small>Ziehen zum Umsehen · E oder Esc zum Aufstehen</small></div>
-  <div id="station-ui" class="station-ui" hidden>
-    <span id="station-label">STATION</span><a id="board-open" href="/whiteboard/" hidden>3D-Projektboard ↗</a><button id="station-back" type="button">Zurück in den Raum</button>
-  </div>
-  <div id="station-actions" class="accessible-actions" hidden aria-label="Stationssteuerung">
-    <button id="beat-play-action" type="button">Beat abspielen oder pausieren</button>
-    <button id="beat-file-action" type="button">Audiodatei auswählen</button>
-    <button id="board-add-action" type="button">Lokale Projektnotiz hinzufügen</button>
-  </div>
   <div id="error" class="overlay" hidden><div class="panel"><h2>Der Raum konnte nicht gestartet werden.</h2><p>Dein Browser unterstützt möglicherweise kein WebGL.</p><a href="/">Zum Portfolio</a></div></div>
   <noscript><style>#intro{display:none!important}</style><div class="overlay"><div class="panel"><h2>JavaScript ist für den Raum nötig.</h2><a href="/">Zum Portfolio</a></div></div></noscript>
   <script type="module" src="/i18n-start.js"></script>
