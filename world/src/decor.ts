@@ -1,36 +1,14 @@
 import { fitCanvasText } from '../../canvas-text.js';
 import { t } from '../../i18n.js';
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { addBox, canvasTexture, createCanvas } from '../../three-helpers';
 import { addWovenRug, upgradeFurnishings } from './furnishings';
 
 // Furnish the edges of the room, leaving the stations and central paths open.
 export function addDecor(scene: THREE.Scene): Promise<void> {
   const wood = new THREE.MeshStandardMaterial({ color: 0x80644a, roughness: 0.8 });
   const darkWood = new THREE.MeshStandardMaterial({ color: 0x344637, roughness: 0.82 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xb5a27b, roughness: 0.4, metalness: 0.65 });
   const cream = new THREE.MeshStandardMaterial({ color: 0xd9d7c3, roughness: 0.9 });
-  const box = (
-    parent: THREE.Object3D,
-    w: number,
-    h: number,
-    d: number,
-    material: THREE.Material,
-    x: number,
-    y: number,
-    z: number,
-    radius = 0,
-  ) => {
-    const mesh = new THREE.Mesh(
-      radius ? new RoundedBoxGeometry(w, h, d, 3, radius) : new THREE.BoxGeometry(w, h, d),
-      material,
-    );
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
-  };
 
   addWovenRug(scene);
 
@@ -39,10 +17,10 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   shelf.position.set(-5.62, 0, 4.05);
   shelf.scale.setScalar(1.22);
   scene.add(shelf);
-  box(shelf, 0.07, 2.45, 1.9, darkWood, -0.34, 1.225, 0, 0.015);
-  for (const y of [0.16, 0.72, 1.28, 1.84, 2.42]) box(shelf, 0.76, 0.075, 1.96, wood, 0.01, y, 0, 0.015);
-  box(shelf, 0.76, 2.4, 0.075, wood, 0.01, 1.23, -0.92);
-  box(shelf, 0.76, 2.4, 0.075, wood, 0.01, 1.23, 0.92);
+  addBox(shelf, 0.07, 2.45, 1.9, darkWood, -0.34, 1.225, 0, 0.015);
+  for (const y of [0.16, 0.72, 1.28, 1.84, 2.42]) addBox(shelf, 0.76, 0.075, 1.96, wood, 0.01, y, 0, 0.015);
+  addBox(shelf, 0.76, 2.4, 0.075, wood, 0.01, 1.23, -0.92);
+  addBox(shelf, 0.76, 2.4, 0.075, wood, 0.01, 1.23, 0.92);
   const bookColors = [0x9a765c, 0x667e6b, 0xc6b89a, 0x394f45, 0x977f66, 0x758a73];
   for (let level = 0; level < 3; level++) {
     for (let i = 0; i < 9; i++) {
@@ -51,7 +29,7 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
         color: bookColors[(i + level * 2) % bookColors.length],
         roughness: 0.9,
       });
-      box(
+      addBox(
         shelf,
         0.38,
         height,
@@ -65,7 +43,7 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
     }
   }
   // The small pot rests on the top shelf.
-  box(shelf, 0.3, 0.16, 0.3, cream, 0.12, 2.5375, -0.42, 0.025);
+  addBox(shelf, 0.3, 0.16, 0.3, cream, 0.12, 2.5375, -0.42, 0.025);
   for (let i = 0; i < 6; i++) {
     const leaf = new THREE.Mesh(
       new THREE.SphereGeometry(0.1, 12, 8),
@@ -81,11 +59,11 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   bench.position.set(3.55, 0, 5.65);
   bench.scale.setScalar(1.62);
   scene.add(bench);
-  box(bench, 1.85, 0.16, 0.82, wood, 0, 0.47, 0, 0.06);
-  for (const x of [-0.72, 0.72]) for (const z of [-0.28, 0.28]) box(bench, 0.1, 0.4, 0.1, darkWood, x, 0.2, z, 0.02);
+  addBox(bench, 1.85, 0.16, 0.82, wood, 0, 0.47, 0, 0.06);
+  for (const x of [-0.72, 0.72]) for (const z of [-0.28, 0.28]) addBox(bench, 0.1, 0.4, 0.1, darkWood, x, 0.2, z, 0.02);
   const cushion = new THREE.MeshStandardMaterial({ color: 0x96aa8b, roughness: 1 });
-  for (const x of [-0.44, 0.44]) box(bench, 0.78, 0.13, 0.7, cushion, x, 0.615, 0, 0.065);
-  box(bench, 1.82, 0.42, 0.12, darkWood, 0, 0.75, 0.35, 0.04);
+  for (const x of [-0.44, 0.44]) addBox(bench, 0.78, 0.13, 0.7, cushion, x, 0.615, 0, 0.065);
+  addBox(bench, 1.82, 0.42, 0.12, darkWood, 0, 0.75, 0.35, 0.04);
 
   const plant = (x: number, z: number, scale = 1) => {
     const group = new THREE.Group();
@@ -138,8 +116,8 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   const loader = new THREE.TextureLoader();
   const photoLoads = paths.map((path, index) => {
     const x = (index - 1) * 1.0;
-    box(gallery, 0.85, 1.18, 0.07, frame, x, 2.15, 0, 0.015);
-    box(gallery, 0.79, 1.12, 0.012, mat, x, 2.15, 0.041);
+    addBox(gallery, 0.85, 1.18, 0.07, frame, x, 2.15, 0, 0.015);
+    addBox(gallery, 0.79, 1.12, 0.012, mat, x, 2.15, 0.041);
     return new Promise<void>((resolve) => {
       const timeout = window.setTimeout(() => {
         console.warn('Foto lädt verzögert:', path);
@@ -168,11 +146,8 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
       );
     });
   });
-  box(gallery, 2.85, 0.47, 0.07, darkWood, 0, 1.24, 0, 0.025);
-  const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 340;
-  const ctx = canvas.getContext('2d')!;
+  addBox(gallery, 2.85, 0.47, 0.07, darkWood, 0, 1.24, 0, 0.025);
+  const { canvas, ctx } = createCanvas(2048, 340);
   ctx.fillStyle = '#233b2d';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#bcd2b2';
@@ -181,12 +156,9 @@ export function addDecor(scene: THREE.Scene): Promise<void> {
   ctx.fillStyle = '#f3f1e6';
   ctx.font = '600 68px system-ui';
   fitCanvasText(ctx, t('Ich spiele mit Leidenschaft Fussball beim FC Brugg.'), 85, 235, 1880);
-  const label = new THREE.CanvasTexture(canvas);
-  label.colorSpace = THREE.SRGBColorSpace;
-  label.anisotropy = 8;
   const labelMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(2.74, 0.4),
-    new THREE.MeshBasicMaterial({ map: label, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ map: canvasTexture(canvas), toneMapped: false }),
   );
   labelMesh.position.set(0, 1.24, 0.038);
   gallery.add(labelMesh);

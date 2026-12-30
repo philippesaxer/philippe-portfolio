@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvasTexture, createCanvas, randomFrom } from '../../three-helpers';
 
 // A separate scene keeps the journey responsive while the room is prepared.
 export class FallScene {
@@ -119,11 +120,7 @@ export class FallScene {
         roughness: 0.4,
       }),
     ];
-    let fieldSeed = 7341;
-    const fieldRand = () => {
-      fieldSeed = (fieldSeed * 16807) % 2147483647;
-      return fieldSeed / 2147483647;
-    };
+    const fieldRand = randomFrom(7341);
     const facetMeshes = [
       new THREE.InstancedMesh(facetGeometry, facetMaterials[0], 48),
       new THREE.InstancedMesh(facetGeometry, facetMaterials[1], 12),
@@ -209,21 +206,17 @@ export class FallScene {
       this.scene.add(ring);
     }
 
-    const glowCanvas = document.createElement('canvas');
-    glowCanvas.width = glowCanvas.height = 256;
-    const ctx = glowCanvas.getContext('2d')!;
+    const { canvas: glowCanvas, ctx } = createCanvas(256, 256);
     const gradient = ctx.createRadialGradient(128, 128, 35, 128, 128, 128);
     gradient.addColorStop(0, 'rgba(166,235,155,.45)');
     gradient.addColorStop(0.55, 'rgba(100,198,115,.17)');
     gradient.addColorStop(1, 'rgba(35,120,69,0)');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 256, 256);
-    const glowTexture = new THREE.CanvasTexture(glowCanvas);
-    glowTexture.colorSpace = THREE.SRGBColorSpace;
     const halo = new THREE.Mesh(
       new THREE.PlaneGeometry(14, 14),
       new THREE.MeshBasicMaterial({
-        map: glowTexture,
+        map: canvasTexture(glowCanvas, 1),
         transparent: true,
         opacity: 0.8,
         blending: THREE.AdditiveBlending,
@@ -251,11 +244,7 @@ export class FallScene {
     }
 
     const linePositions: number[] = [];
-    let seed = 4187;
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647;
-      return seed / 2147483647;
-    };
+    const rand = randomFrom(4187);
     for (let i = 0; i < 160; i++) {
       const angle = rand() * Math.PI * 2,
         radius = 0.8 + rand() * 5.7,

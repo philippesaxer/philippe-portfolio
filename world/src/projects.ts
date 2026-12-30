@@ -1,9 +1,9 @@
 import { t } from '../../i18n.js';
 // Public projects in progress.
-export interface ActiveProject {
+interface ActiveProject {
   title: string;
   detail: string;
-  tag?: string;
+  tag: string;
 }
 export const activeProjects: ActiveProject[] = [
   {

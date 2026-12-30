@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addMesh, canvasTexture, createCanvas } from '../../three-helpers';
 import { fitCanvasText, wrapCanvasText } from '../../canvas-text.js';
 import { t } from '../../i18n.js';
 import { activeProjects } from './projects';
@@ -16,12 +17,7 @@ export function createBoardArt(getStrokes: () => MarkerStroke[], onChange: () =>
     pos: [number, number, number],
     roughness = 0.85,
   ) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat(color, roughness));
-    mesh.position.set(...pos);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
+    return addMesh(parent, new THREE.BoxGeometry(...size), mat(color, roughness), ...pos);
   }
   function sphere(
     parent: THREE.Object3D,
@@ -40,14 +36,9 @@ export function createBoardArt(getStrokes: () => MarkerStroke[], onChange: () =>
     width = 1200,
     height = 900,
   ) {
-    const c = document.createElement('canvas');
-    c.width = width;
-    c.height = height;
-    draw(c.getContext('2d')!, width, height);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
+    const { canvas, ctx } = createCanvas(width, height);
+    draw(ctx, width, height);
+    return canvasTexture(canvas, 4);
   }
   function plane(
     parent: THREE.Object3D,
@@ -66,17 +57,6 @@ export function createBoardArt(getStrokes: () => MarkerStroke[], onChange: () =>
     mesh.receiveShadow = true;
     parent.add(mesh);
     return mesh;
-  }
-  function wrap(
-    ctx: CanvasRenderingContext2D,
-    text: string,
-    x: number,
-    y: number,
-    maxWidth: number,
-    lineHeight: number,
-    maxLines: number,
-  ) {
-    return wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines);
   }
   function curve(points: THREE.Vector3[], color: number, radius = 0.018) {
     const path = new THREE.CatmullRomCurve3(points);
@@ -197,9 +177,7 @@ export function createBoardArt(getStrokes: () => MarkerStroke[], onChange: () =>
       c.font = '700 30px system-ui';
       fitCanvasText(
         c,
-        index === 3
-          ? t('DEIN PLATZ AUF DEM BOARD')
-          : String(index + 1).padStart(2, '0') + '  /  ' + (item.tag || t('PROJEKT')),
+        index === 3 ? t('DEIN PLATZ AUF DEM BOARD') : String(index + 1).padStart(2, '0') + '  /  ' + item.tag,
         72,
         100,
         1055,
@@ -207,10 +185,10 @@ export function createBoardArt(getStrokes: () => MarkerStroke[], onChange: () =>
       c.fillStyle = '#20372b';
       c.font = '700 92px system-ui';
       const title = index === 3 ? t('Deine Ideen.') : item.title;
-      let y = wrap(c, title, 72, 240, 900, 94, 2);
+      let y = wrapCanvasText(c, title, 72, 240, 900, 94, 2);
       c.fillStyle = '#435a48';
       c.font = '500 46px system-ui';
-      if (index !== 3) wrap(c, item.detail, 72, Math.max(385, y + 95), 800, 52, 5);
+      if (index !== 3) wrapCanvasText(c, item.detail, 72, Math.max(385, y + 95), 800, 52, 5);
       c.fillStyle = '#687e68';
       c.font = '700 30px system-ui';
       fitCanvasText(

@@ -1,13 +1,10 @@
 import * as THREE from 'three';
+import { randomFrom } from '../../three-helpers';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // A real valley outside the window: ground, river, village, trees and the Alps, under a sky that
 // reaches all the way round. Everything is placed relative to the outside of the window, looking south (+z).
 
-const randomFrom = (seed: number) => () => {
-  seed = (seed * 16807) % 2147483647;
-  return seed / 2147483647;
-};
 const smooth = THREE.MathUtils.smoothstep,
   lerp = THREE.MathUtils.lerp;
 function hash(x: number, y: number) {
@@ -364,7 +361,6 @@ export function createLandscape(origin: THREE.Vector3) {
     uDusk: { value: 0 },
   };
   const group = new THREE.Group();
-  group.name = 'landscape';
   group.position.copy(origin);
   const material = (fragmentShader: string, side: THREE.Side = THREE.FrontSide) =>
     new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side });

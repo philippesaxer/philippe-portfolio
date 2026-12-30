@@ -1,19 +1,13 @@
 import * as THREE from 'three';
+import { canvasTexture, createCanvas, randomFrom } from '../../three-helpers';
 
 // Subtle oak grain and seams give the floor depth without downloading textures.
 // Repeat values give planks of roughly 30 cm by 3 m across the 12 m room.
 export function floorMaterial() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 1024;
-  const ctx = canvas.getContext('2d')!;
+  const { canvas, ctx } = createCanvas(1024, 1024);
   ctx.fillStyle = '#70583f';
   ctx.fillRect(0, 0, 1024, 1024);
-  let seed = 1825;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+  const random = randomFrom(1825);
   const row = 128;
   for (let y = 0; y < 1024; y += row) {
     ctx.fillStyle = random() > 0.5 ? 'rgba(41,28,19,.11)' : 'rgba(222,184,125,.06)';
@@ -33,10 +27,8 @@ export function floorMaterial() {
       ctx.stroke();
     }
   }
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
+  const map = canvasTexture(canvas);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.repeat.set(1.4, 5.5);
-  map.anisotropy = 8;
   return new THREE.MeshStandardMaterial({ map, roughness: 0.78, metalness: 0.02 });
 }

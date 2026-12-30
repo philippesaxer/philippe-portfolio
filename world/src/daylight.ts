@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createLandscape } from './landscape';
 
 // Approximate position of the sun for central Europe, from the visitor's own clock.
-export function sunPosition(date: Date) {
+function sunPosition(date: Date) {
   const start = new Date(date.getFullYear(), 0, 1);
   const day = (date.getTime() - start.getTime()) / 864e5;
   const winterOffset = Math.max(start.getTimezoneOffset(), new Date(date.getFullYear(), 6, 1).getTimezoneOffset());
@@ -23,12 +23,11 @@ export function sunPosition(date: Date) {
 }
 
 // Three shares that always add up to one.
-export function dayPhase(elevation: number) {
+function dayPhase(elevation: number) {
   const day = THREE.MathUtils.smoothstep(elevation, 0, 9),
     night = 1 - THREE.MathUtils.smoothstep(elevation, -10, -1);
   return { day, night, dusk: 1 - day - night };
 }
-type Phase = ReturnType<typeof dayPhase>;
 
 // The view outside and the light falling in follow the visitor's time of day.
 export class WindowView {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvasTexture, createCanvas, fitModel, randomFrom } from '../../three-helpers';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -6,10 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // A woven surface gives the rug detail without thousands of extra meshes.
 export function addWovenRug(scene: THREE.Scene) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 1024;
-  const ctx = canvas.getContext('2d')!;
+  const { canvas, ctx } = createCanvas(1024, 1024);
   ctx.fillStyle = '#66775d';
   ctx.fillRect(0, 0, 1024, 1024);
   for (const x of [95, 145, 879, 929]) {
@@ -20,11 +18,7 @@ export function addWovenRug(scene: THREE.Scene) {
     ctx.fillStyle = 'rgba(222,211,181,.22)';
     ctx.fillRect(0, y, 1024, 7);
   }
-  let seed = 4721;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+  const random = randomFrom(4721);
   for (let y = 0; y < 1024; y += 3) {
     ctx.fillStyle = y % 6 === 0 ? 'rgba(30,46,33,.15)' : 'rgba(235,221,188,.09)';
     ctx.fillRect(0, y, 1024, 1);
@@ -35,9 +29,6 @@ export function addWovenRug(scene: THREE.Scene) {
     ctx.fillStyle = i % 2 ? 'rgba(227,214,183,.10)' : 'rgba(30,46,33,.11)';
     ctx.fillRect(x, y, 2 + random() * 5, 1);
   }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
   const rug = new THREE.Group();
   rug.position.set(-0.35, 0, 2.5);
   scene.add(rug);
@@ -50,13 +41,12 @@ export function addWovenRug(scene: THREE.Scene) {
   rug.add(base);
   const surface = new THREE.Mesh(
     new THREE.PlaneGeometry(3.41, 2.86),
-    new THREE.MeshStandardMaterial({ map: texture, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ map: canvasTexture(canvas), roughness: 1 }),
   );
   surface.rotation.x = -Math.PI / 2;
   surface.position.y = 0.019;
   surface.receiveShadow = true;
   rug.add(surface);
-  return rug;
 }
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -78,32 +68,18 @@ function addSway(material: THREE.Material) {
   };
 }
 type Models = { shelf: THREE.Group; bench: THREE.Group; plants: THREE.Group[] };
-function fit(source: THREE.Object3D, position: THREE.Vector3, target: THREE.Vector3, rotation = 0) {
+function placeModel(source: THREE.Object3D, position: THREE.Vector3, target: THREE.Vector3, rotation = 0) {
   const model = source.clone(true);
   model.rotation.y = rotation;
-  model.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(model),
-    size = bounds.getSize(new THREE.Vector3());
-  if (size.x <= 0 || size.y <= 0 || size.z <= 0) throw new Error('3D-Modell ohne gültige Masse');
-  const scale = Math.min(target.x / size.x, target.y / size.y, target.z / size.z);
-  model.scale.setScalar(scale);
-  model.updateMatrixWorld(true);
-  bounds.setFromObject(model);
-  const center = bounds.getCenter(new THREE.Vector3());
-  model.position.set(position.x - center.x, position.y - bounds.min.y, position.z - center.z);
-  model.traverse((object) => {
-    if (object instanceof THREE.Mesh) {
-      object.castShadow = true;
-      object.receiveShadow = true;
-    }
-  });
-  return { model, scale };
+  return { model, scale: fitModel(model, target, position) };
 }
 
+// Converts the bookcase's own model units into the units the books were measured in.
+const shelfUnit = 2.43 / 2.0634419918060303;
 function addBooks(scene: THREE.Scene, scale: number) {
   const group = new THREE.Group();
   group.position.set(-5.62, 0, 4.05);
-  group.scale.setScalar(scale / (2.43 / 2.0634419918060303));
+  group.scale.setScalar(scale / shelfUnit);
   scene.add(group);
   const colors = [0x435c4e, 0x936e58, 0x9b8d72, 0x586f72, 0x81564a, 0xb3a07c, 0x4f6152];
   const covers = colors.map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.88 }));
@@ -137,7 +113,7 @@ function addBooks(scene: THREE.Scene, scale: number) {
         height = 0.19 + ((i * 3 + row) % 4) * 0.025,
         depth = 0.22 + (i % 2) * 0.025;
       const z = -0.64 + i * 0.125 + (row % 2) * 0.07,
-        y = levels[row] * (2.43 / 2.0634419918060303) + 0.005;
+        y = levels[row] * shelfUnit + 0.005;
       const book = new THREE.Group();
       book.position.set(0.035, y, z);
       const color = covers[(i + row * 2) % covers.length];
@@ -152,7 +128,7 @@ function addBooks(scene: THREE.Scene, scale: number) {
   // Low stacks make the lowest shelf feel lived in; every book rests on the one below it.
   for (let stack = 0; stack < 2; stack++)
     for (let i = 0; i < 3; i++) {
-      const y = 0.11 * (2.43 / 2.0634419918060303) + 0.004 + i * 0.047,
+      const y = 0.11 * shelfUnit + 0.004 + i * 0.047,
         z = stack === 0 ? -0.37 : 0.35;
       geom(0.27, 0.043, 0.32, covers[(stack * 3 + i + 2) % covers.length], 0.02, y + 0.0215, z, group);
       geom(0.245, 0.028, 0.29, paper, 0.025, y + 0.0215, z, group);
@@ -166,16 +142,12 @@ function addBooks(scene: THREE.Scene, scale: number) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
-  return group;
 }
 
 // A soft floor contact shadow keeps small, detailed objects visually anchored.
 function contactShadow(scene: THREE.Scene, x: number, z: number, w: number, d: number, opacity: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d')!,
-    gradient = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  const { canvas, ctx } = createCanvas(128, 128);
+  const gradient = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
   gradient.addColorStop(0, 'rgba(0,0,0,.55)');
   gradient.addColorStop(0.55, 'rgba(0,0,0,.22)');
   gradient.addColorStop(1, 'rgba(0,0,0,0)');
@@ -199,7 +171,7 @@ function contactShadow(scene: THREE.Scene, x: number, z: number, w: number, d: n
 export function upgradeFurnishings(scene: THREE.Scene, fallback: Models): Promise<void> {
   const load = (name: string) => loader.loadAsync('/world-assets/models/' + name + '/' + name + '.gltf');
   const shelfTask = load('wooden_bookshelf_worn').then((gltf) => {
-    const { model, scale } = fit(
+    const { model, scale } = placeModel(
       gltf.scene,
       new THREE.Vector3(-5.62, 0, 4.05),
       new THREE.Vector3(0.88, 3.0, 2.05),
@@ -209,13 +181,22 @@ export function upgradeFurnishings(scene: THREE.Scene, fallback: Models): Promis
     addBooks(scene, scale);
     fallback.shelf.visible = false;
     return load('potted_plant_04').then((plant) => {
-      const little = fit(plant.scene, new THREE.Vector3(-5.62, 3.0, 4.05), new THREE.Vector3(0.29, 0.33, 0.29), 0.4);
+      const little = placeModel(
+        plant.scene,
+        new THREE.Vector3(-5.62, 3.0, 4.05),
+        new THREE.Vector3(0.29, 0.33, 0.29),
+        0.4,
+      );
       scene.add(little.model);
     });
   });
   const sofaTask = load('Sofa_01').then((gltf) => {
-    const { model } = fit(gltf.scene, new THREE.Vector3(3.55, 0, 5.65), new THREE.Vector3(3.0, 1.7, 1.32), Math.PI);
-    model.name = 'room-sofa';
+    const { model } = placeModel(
+      gltf.scene,
+      new THREE.Vector3(3.55, 0, 5.65),
+      new THREE.Vector3(3.0, 1.7, 1.32),
+      Math.PI,
+    );
     contactShadow(scene, 3.55, 5.65, 3.1, 1.25, 0.45);
     scene.add(model);
     fallback.bench.visible = false;
@@ -226,8 +207,7 @@ export function upgradeFurnishings(scene: THREE.Scene, fallback: Models): Promis
     });
     const positions = [new THREE.Vector3(5.15, 0, -4.7), new THREE.Vector3(-5.15, 0, -4.75)];
     positions.forEach((position, index) => {
-      const { model } = fit(gltf.scene, position, new THREE.Vector3(1.3, 2.45, 1.3), index ? 1.4 : -0.35);
-      model.name = 'floor-plant-' + index;
+      const { model } = placeModel(gltf.scene, position, new THREE.Vector3(1.3, 2.45, 1.3), index ? 1.4 : -0.35);
       const plantLight = new THREE.PointLight(0xe1edce, 3.5, 3.5, 2);
       plantLight.position.set(position.x, 2.35, position.z + 0.45);
       scene.add(plantLight);

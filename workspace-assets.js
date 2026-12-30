@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addMesh, canvasTexture, createCanvas, randomFrom } from './three-helpers.ts';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // Small manufacturing details are shared across the desk objects so their finishes
@@ -11,25 +12,17 @@ export function addWorkspaceAssets(room) {
   const steel = material(0x9da8a0, { metalness: 0.85, roughness: 0.28 });
   const brass = material(0xb58a63, { metalness: 0.78, roughness: 0.3 });
   const cream = material(0xd9d3c1, { roughness: 0.26 });
-  const mesh = (parent, geometry, mat, x = 0, y = 0, z = 0) => {
-    const object = new THREE.Mesh(geometry, mat);
-    object.position.set(x, y, z);
-    object.castShadow = true;
-    object.receiveShadow = true;
-    parent.add(object);
-    return object;
-  };
   const cylinder = (parent, top, bottom, height, mat, x, y, z, segments = 48) =>
-    mesh(parent, new THREE.CylinderGeometry(top, bottom, height, segments), mat, x, y, z);
+    addMesh(parent, new THREE.CylinderGeometry(top, bottom, height, segments), mat, x, y, z);
   const rounded = (parent, w, h, d, r, mat, x, y, z) =>
-    mesh(parent, new RoundedBoxGeometry(w, h, d, 4, r), mat, x, y, z);
+    addMesh(parent, new RoundedBoxGeometry(w, h, d, 4, r), mat, x, y, z);
   const ring = (parent, r, t, mat, x, y, z) => {
-    const o = mesh(parent, new THREE.TorusGeometry(r, t, 12, 64), mat, x, y, z);
+    const o = addMesh(parent, new THREE.TorusGeometry(r, t, 12, 64), mat, x, y, z);
     o.rotation.x = Math.PI / 2;
     return o;
   };
   const tube = (parent, points, r, mat) =>
-    mesh(
+    addMesh(
       parent,
       new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 64, r, 12, false),
       mat,
@@ -98,17 +91,10 @@ export function addWorkspaceAssets(room) {
   pencil.position.set(2.93, 0.405, 0.98);
   pencil.rotation.y = -0.18;
   room.add(pencil);
-  const grainCanvas = document.createElement('canvas');
-  grainCanvas.width = 512;
-  grainCanvas.height = 1024;
-  const grain = grainCanvas.getContext('2d');
+  const { canvas: grainCanvas, ctx: grain } = createCanvas(512, 1024);
   grain.fillStyle = '#80502f';
   grain.fillRect(0, 0, 512, 1024);
-  let seed = 841;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+  const random = randomFrom(841);
   for (let i = 0; i < 210; i++) {
     const x = random() * 512;
     grain.strokeStyle = random() > 0.45 ? 'rgba(55,25,12,.13)' : 'rgba(238,185,124,.10)';
@@ -118,20 +104,14 @@ export function addWorkspaceAssets(room) {
     grain.bezierCurveTo(x + random() * 10 - 5, 340, x + random() * 10 - 5, 680, x + random() * 8 - 4, 1024);
     grain.stroke();
   }
-  const grainMap = new THREE.CanvasTexture(grainCanvas);
-  grainMap.colorSpace = THREE.SRGBColorSpace;
-  grainMap.anisotropy = 8;
-  const barrel = mesh(
+  const barrel = addMesh(
     pencil,
     new THREE.CylinderGeometry(0.028, 0.028, 0.73, 6, 1, true),
-    material(0xffffff, { map: grainMap, roughness: 0.52 }),
+    material(0xffffff, { map: canvasTexture(grainCanvas), roughness: 0.52 }),
   );
   barrel.geometry.rotateY(Math.PI / 6);
   barrel.rotation.x = Math.PI / 2;
-  const cedarCanvas = document.createElement('canvas');
-  cedarCanvas.width = 256;
-  cedarCanvas.height = 512;
-  const cedar = cedarCanvas.getContext('2d');
+  const { canvas: cedarCanvas, ctx: cedar } = createCanvas(256, 512);
   cedar.fillStyle = '#d4aa78';
   cedar.fillRect(0, 0, 256, 512);
   for (let i = 0; i < 90; i++) {
@@ -143,9 +123,6 @@ export function addWorkspaceAssets(room) {
     cedar.bezierCurveTo(x + random() * 5 - 2.5, 170, x + random() * 5 - 2.5, 340, x + random() * 5 - 2.5, 512);
     cedar.stroke();
   }
-  const cedarMap = new THREE.CanvasTexture(cedarCanvas);
-  cedarMap.colorSpace = THREE.SRGBColorSpace;
-  cedarMap.anisotropy = 8;
   // The exposed wood overlaps the barrel and ends at the graphite's full width.
   // Matching hexagonal sections and a concealed overlap avoid gaps and coplanar caps.
   const woodStart = 0.363,
@@ -153,17 +130,17 @@ export function addWorkspaceAssets(room) {
     leadRadius = 0.0065,
     leadStart = woodEnd - 0.001,
     leadEnd = 0.52;
-  const tip = mesh(
+  const tip = addMesh(
     pencil,
     new THREE.CylinderGeometry(leadRadius, 0.028, woodEnd - woodStart, 6, 1, true),
-    material(0xffffff, { map: cedarMap, roughness: 0.85 }),
+    material(0xffffff, { map: canvasTexture(cedarCanvas), roughness: 0.85 }),
     0,
     0,
     (woodStart + woodEnd) / 2,
   );
   tip.geometry.rotateY(Math.PI / 6);
   tip.rotation.x = Math.PI / 2;
-  const lead = mesh(
+  const lead = addMesh(
     pencil,
     new THREE.CylinderGeometry(0, leadRadius, leadEnd - leadStart, 6, 1, true),
     material(0x292722, { metalness: 0.1, roughness: 0.46 }),
@@ -186,22 +163,17 @@ export function addWorkspaceAssets(room) {
   eraserEnd.rotation.x = Math.PI / 2;
 
   // A restrained foil imprint sits on the upper flat of the barrel.
-  const imprintCanvas = document.createElement('canvas');
-  imprintCanvas.width = 128;
-  imprintCanvas.height = 1024;
-  const imprint = imprintCanvas.getContext('2d');
+  const { canvas: imprintCanvas, ctx: imprint } = createCanvas(128, 1024);
   imprint.translate(64, 512);
   imprint.rotate(Math.PI / 2);
   imprint.textAlign = 'center';
   imprint.fillStyle = 'rgba(242,213,158,.72)';
   imprint.font = '600 38px serif';
   imprint.fillText('HB  ·  CEDAR', 0, 13);
-  const imprintMap = new THREE.CanvasTexture(imprintCanvas);
-  imprintMap.colorSpace = THREE.SRGBColorSpace;
-  const imprintMesh = mesh(
+  const imprintMesh = addMesh(
     pencil,
     new THREE.PlaneGeometry(0.038, 0.38),
-    new THREE.MeshBasicMaterial({ map: imprintMap, transparent: true, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map: canvasTexture(imprintCanvas, 1), transparent: true, depthWrite: false }),
     0,
     0.0244,
     -0.06,
@@ -258,10 +230,10 @@ export function addWorkspaceAssets(room) {
     [0.205, 0.08],
     [0.16, 0.06],
   ].map((p) => new THREE.Vector2(...p));
-  mesh(cup, new THREE.LatheGeometry(cupProfile, 64), cream);
+  addMesh(cup, new THREE.LatheGeometry(cupProfile, 64), cream);
   cylinder(cup, 0.224, 0.224, 0.006, material(0x493428, { roughness: 0.2 }), 0, 0.345, 0);
   ring(cup, 0.242, 0.008, cream, 0, 0.397, 0);
-  const handle = mesh(cup, new THREE.TorusGeometry(0.135, 0.035, 16, 48), cream, -0.27, 0.22, 0);
+  const handle = addMesh(cup, new THREE.TorusGeometry(0.135, 0.035, 16, 48), cream, -0.27, 0.22, 0);
   handle.scale.set(0.85, 1.15, 1);
 
   // A ceramic planter with soil and individually curved, veined leaves.
@@ -277,7 +249,7 @@ export function addWorkspaceAssets(room) {
     [0.28, 0.41],
     [0.27, 0.36],
   ].map((p) => new THREE.Vector2(...p));
-  mesh(plant, new THREE.LatheGeometry(potProfile, 64), pot);
+  addMesh(plant, new THREE.LatheGeometry(potProfile, 64), pot);
   cylinder(plant, 0.275, 0.275, 0.012, material(0x433c30, { roughness: 1 }), 0, 0.365, 0);
   ring(plant, 0.295, 0.012, pot, 0, 0.395, 0);
   const leaves = [
@@ -315,7 +287,7 @@ export function addWorkspaceAssets(room) {
     shape.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
     shape.setIndex(indices);
     shape.computeVertexNormals();
-    mesh(leafGroup, shape, leaves[i % 2]);
+    addMesh(leafGroup, shape, leaves[i % 2]);
     tube(
       leafGroup,
       [

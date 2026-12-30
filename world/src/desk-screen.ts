@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvasTexture, createCanvas } from '../../three-helpers';
 import { fitCanvasText } from '../../canvas-text.js';
 import { t } from '../../i18n.js';
 import { activeProjects } from './projects';
@@ -8,18 +9,17 @@ const slideTime = 6;
 // The desk monitor greets visitors and then cycles through the current projects.
 export class DeskScreen {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  private canvas = document.createElement('canvas');
+  private ctx: CanvasRenderingContext2D;
   private texture: THREE.CanvasTexture;
   private cursor: THREE.Mesh;
   private slide = 0;
   private elapsed = 0;
 
   constructor() {
-    this.canvas.width = 2048;
-    this.canvas.height = 1152;
-    this.canvas.getContext('2d')!.scale(2, 2);
-    this.texture = new THREE.CanvasTexture(this.canvas);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
+    const { canvas, ctx } = createCanvas(2048, 1152);
+    ctx.scale(2, 2);
+    this.ctx = ctx;
+    this.texture = canvasTexture(canvas, 1);
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.63, 1.48), new THREE.MeshBasicMaterial({ map: this.texture }));
     this.cursor = new THREE.Mesh(
       new THREE.PlaneGeometry(0.016, 0.17),
@@ -30,7 +30,7 @@ export class DeskScreen {
     this.draw();
   }
   private draw() {
-    const c = this.canvas.getContext('2d')!,
+    const c = this.ctx,
       project = activeProjects[this.slide - 1];
     c.fillStyle = '#192c20';
     c.fillRect(0, 0, 1024, 576);

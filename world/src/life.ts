@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { canvasTexture, createCanvas, enableShadows } from '../../three-helpers';
 import { windowOpening } from './atmosphere';
 
 type Collides = (x: number, z: number) => boolean;
 const ballRadius = 0.13;
 export const isOnRug = (x: number, z: number) => Math.abs(x + 0.35) < 1.72 && Math.abs(z - 2.5) < 1.45;
 const chairRest = 0.42;
+const windowCenter = (windowOpening.left + windowOpening.right) / 2;
 // Shooting stars fly high above the valley, well behind the window.
 const skyScale = 22;
 
@@ -24,7 +26,6 @@ export class RoomLife {
     private scene: THREE.Scene,
     cup: THREE.Vector3,
   ) {
-    this.ball.name = 'floor-ball';
     this.ball.position.set(2.9, ballRadius, 1.9);
     scene.add(this.ball);
     this.hands = this.addClock();
@@ -44,12 +45,7 @@ export class RoomLife {
     holder.scale.setScalar(scale);
     model.position.sub(center);
     holder.add(model);
-    model.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
-      }
-    });
+    enableShadows(model);
     this.ball.add(holder);
   }
 
@@ -109,7 +105,6 @@ export class RoomLife {
 
   private addClock() {
     const clock = new THREE.Group();
-    clock.name = 'wall-clock';
     clock.position.set(-6.08, 2.62, -3.05);
     clock.rotation.y = Math.PI / 2;
     this.scene.add(clock);
@@ -118,9 +113,7 @@ export class RoomLife {
     rim.position.z = 0.04;
     rim.castShadow = true;
     clock.add(rim);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 512;
-    const ctx = canvas.getContext('2d')!;
+    const { canvas, ctx } = createCanvas(512, 512);
     ctx.fillStyle = '#e9e4d3';
     ctx.fillRect(0, 0, 512, 512);
     ctx.translate(256, 256);
@@ -142,9 +135,7 @@ export class RoomLife {
       ['9', -170, 4],
     ] as const)
       ctx.fillText(text, x, y);
-    const map = new THREE.CanvasTexture(canvas);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
+    const map = canvasTexture(canvas);
     const face = new THREE.Mesh(
       new THREE.CircleGeometry(0.33, 64),
       new THREE.MeshStandardMaterial({ map, roughness: 0.85 }),
@@ -176,10 +167,7 @@ export class RoomLife {
   }
 
   private addSteam(cup: THREE.Vector3) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d')!;
+    const { canvas, ctx } = createCanvas(64, 128);
     ctx.scale(1, 2);
     const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
     gradient.addColorStop(0, 'rgba(255,255,255,.8)');
@@ -200,12 +188,8 @@ export class RoomLife {
   }
 
   private addSky() {
-    const centerX = (windowOpening.left + windowOpening.right) / 2;
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 8;
-    const ctx = canvas.getContext('2d')!,
-      trail = ctx.createLinearGradient(0, 0, 256, 0);
+    const { canvas, ctx } = createCanvas(256, 8);
+    const trail = ctx.createLinearGradient(0, 0, 256, 0);
     trail.addColorStop(0, 'rgba(220,238,255,0)');
     trail.addColorStop(1, 'rgba(255,255,255,1)');
     ctx.fillStyle = trail;
@@ -223,7 +207,7 @@ export class RoomLife {
       }),
     );
     meteor.scale.setScalar(skyScale);
-    meteor.position.set(centerX, 40, 6.4 + 5 * skyScale);
+    meteor.position.set(windowCenter, 40, 6.4 + 5 * skyScale);
     meteor.renderOrder = 10;
     meteor.visible = false;
     this.scene.add(meteor);
@@ -277,8 +261,7 @@ export class RoomLife {
       this.meteorTime = 0;
       const direction = Math.random() < 0.5 ? -1 : 1;
       this.meteor.userData.direction = direction;
-      this.meteor.userData.startX =
-        (windowOpening.left + windowOpening.right) / 2 - direction * 1.6 + (Math.random() - 0.5);
+      this.meteor.userData.startX = windowCenter - direction * 1.6 + (Math.random() - 0.5);
       this.meteor.userData.startY = 4.6 + Math.random() * 0.7;
       this.meteor.rotation.z = direction > 0 ? -0.32 : Math.PI + 0.32;
     }
@@ -286,10 +269,9 @@ export class RoomLife {
     if (this.meteor.visible) {
       this.meteorTime += dt / 0.9;
       const travelled = this.meteorTime * 3.4;
-      const centerX = (windowOpening.left + windowOpening.right) / 2;
       this.meteor.position.x =
-        centerX +
-        (this.meteor.userData.startX - centerX + this.meteor.userData.direction * travelled * 0.95) * skyScale;
+        windowCenter +
+        (this.meteor.userData.startX - windowCenter + this.meteor.userData.direction * travelled * 0.95) * skyScale;
       this.meteor.position.y = 1.65 + (this.meteor.userData.startY - 1.65 - travelled * 0.315) * skyScale;
       (this.meteor.material as THREE.MeshBasicMaterial).opacity =
         Math.max(0, Math.sin(Math.min(1, this.meteorTime) * Math.PI)) * 0.9;

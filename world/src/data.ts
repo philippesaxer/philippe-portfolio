@@ -1,5 +1,5 @@
 export type StationId = 'desk' | 'football' | 'beats' | 'board' | 'sofa';
-export interface RoomObject {
+interface RoomObject {
   id: StationId;
   label: string;
   x: number;

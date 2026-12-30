@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvasTexture, createCanvas } from '../../three-helpers';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { StationId } from './data';
 import type { LampParts } from './lamps';
@@ -79,14 +80,13 @@ export function addWindow(parent: THREE.Object3D, wall: THREE.Material) {
   blocker.receiveShadow = false;
 
   // A small plant on the sill and soft moonlight or daylight spilling in.
-  const pot = add(
+  add(
     new THREE.CylinderGeometry(0.09, 0.07, 0.16, 16),
     new THREE.MeshStandardMaterial({ color: 0xc8b69a, roughness: 0.9 }),
     left + 0.45,
     bottom + 0.06,
     6.2,
   );
-  pot.castShadow = true;
   const leafMaterial = new THREE.MeshStandardMaterial({ color: 0x5d8a5c, roughness: 0.9 });
   for (let i = 0; i < 7; i++) {
     const angle = (i / 7) * Math.PI * 2;
@@ -145,15 +145,15 @@ export function addCeiling(parent: THREE.Object3D): LampParts {
 }
 
 // Floating markers with name labels show where something can be opened; the nearest one lights up.
-const markers: Partial<Record<StationId, { position: [number, number, number]; name: string }>> = {
+type Marker = { position: [number, number, number]; name: string };
+const markers: Partial<Record<StationId, Marker>> = {
   desk: { position: [-0.25, 2.72, -4.95], name: 'Portfolio' },
   football: { position: [4.85, 3.3, 0], name: 'Fussball' },
   beats: { position: [-4.8, 1.98, 0], name: 'Beat-Studio' },
   board: { position: [0, 3.15, 5.95], name: 'Whiteboard' },
 };
 function labelSprite(text: string) {
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d')!;
+  const { canvas, ctx } = createCanvas(1, 1);
   const font = '600 56px Inter, ui-sans-serif, system-ui, sans-serif';
   ctx.font = font;
   const width = Math.ceil(ctx.measureText(text).width) + 96,
@@ -172,12 +172,9 @@ function labelSprite(text: string) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, width / 2, height / 2 + 2);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
   // Labels draw on top so open doors or furniture never cut them off.
   const material = new THREE.SpriteMaterial({
-    map,
+    map: canvasTexture(canvas, 4),
     transparent: true,
     opacity: 0.6,
     depthWrite: false,
@@ -204,13 +201,8 @@ export class InteractionMarkers {
   >();
   constructor(parent: THREE.Object3D) {
     const geometry = new THREE.OctahedronGeometry(0.06, 0);
-    for (const [
-      id,
-      {
-        position: [x, y, z],
-        name,
-      },
-    ] of Object.entries(markers) as [StationId, { position: [number, number, number]; name: string }][]) {
+    for (const [id, marker] of Object.entries(markers) as [StationId, Marker][]) {
+      const [x, y, z] = marker.position;
       const material = new THREE.MeshBasicMaterial({
         color: 0xc8f0b4,
         transparent: true,
@@ -222,7 +214,7 @@ export class InteractionMarkers {
       mesh.position.set(x, y, z);
       mesh.scale.y = 1.6;
       parent.add(mesh);
-      const { sprite, material: labelMaterial } = labelSprite(t(name));
+      const { sprite, material: labelMaterial } = labelSprite(t(marker.name));
       sprite.position.set(x, y + 0.24, z);
       parent.add(sprite);
       this.items.set(id, { mesh, material, label: sprite, labelMaterial, baseScale: sprite.scale.clone(), glow: 0 });
@@ -265,10 +257,7 @@ export function createAcousticWall() {
       panel.receiveShadow = true;
       group.add(panel);
     }
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
+  const { canvas, ctx } = createCanvas(1024, 256);
   ctx.font = '600 150px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -279,11 +268,14 @@ export function createAcousticWall() {
   ctx.shadowBlur = 0;
   ctx.fillStyle = '#fff4df';
   ctx.fillText('beats', 512, 132);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(1.8, 0.45),
-    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, depthWrite: false }),
+    new THREE.MeshBasicMaterial({
+      map: canvasTexture(canvas, 1),
+      transparent: true,
+      toneMapped: false,
+      depthWrite: false,
+    }),
   );
   sign.name = 'beats-neon';
   sign.position.set(0, 3.05, 0.05);
@@ -299,10 +291,9 @@ export function addBeatCorner(parent: THREE.Object3D) {
 }
 
 // A floor lamp warms the dark corner beside the sofa.
-export const floorLampPosition = { x: 5.6, z: 5.85 };
 export function addFloorLamp(parent: THREE.Object3D): LampParts {
   const lamp = new THREE.Group();
-  lamp.position.set(floorLampPosition.x, 0, floorLampPosition.z);
+  lamp.position.set(5.6, 0, 5.85);
   parent.add(lamp);
   const brass = new THREE.MeshStandardMaterial({ color: 0xb39a6c, roughness: 0.35, metalness: 0.7 });
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.04, 32), brass);
