@@ -6,7 +6,9 @@ const entries = {
   privacy: () => import('./i18n-init.js'),
   world: () => import('./world/src/main.ts'),
   beats: () => import('./beatmanager/studio.ts'),
-  board: () => import('./whiteboard/board.ts')
+  board: () => import('./whiteboard/board.ts'),
 };
 const page = document.body.dataset.i18nEntry;
-prepareLanguage().catch(() => {}).then(() => entries[page]?.());
+prepareLanguage()
+  .catch(() => {})
+  .then(() => entries[page]?.());

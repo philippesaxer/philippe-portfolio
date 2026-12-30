@@ -6,7 +6,7 @@ function revealLinkedDrawer() {
   const drawer = section?.querySelector('.skill-drawer');
   if (!drawer) return;
   drawer.open = true;
-  requestAnimationFrame(() => section.scrollIntoView({block: 'start', behavior: 'instant'}));
+  requestAnimationFrame(() => section.scrollIntoView({ block: 'start', behavior: 'instant' }));
 }
 window.addEventListener('hashchange', revealLinkedDrawer);
 if (location.hash) revealLinkedDrawer();
